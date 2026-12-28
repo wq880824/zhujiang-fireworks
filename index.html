@@ -358,7 +358,7 @@
     <div class="settings-overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="settings-card">
         <h2 id="settingsTitle">设置</h2>
-        <div class="creator">创作者：有理想的闹子</div>
+        <div class="creator">创作者：有理想的蛋egg蛋</div>
 
         <div class="set-row">
           <div class="label">配色主题</div>
@@ -449,14 +449,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       var tgtA = curA.clone(), tgtB = curB.clone(), tgtC = curC.clone();
       function fireColor() {
         var base = new THREE.Color(pick(THEMES[themeName].fire));
-        base.lerp(new THREE.Color('#ffffff'), Math.random() * 0.12);
+        // 提艳：向高饱和、高亮度推，少量混白保留芯部高光
+        var hsl = {};
+        base.getHSL(hsl);
+        base.setHSL(hsl.h, Math.min(1, hsl.s * 1.25 + 0.12), Math.min(0.72, hsl.l * 1.12 + 0.06));
+        base.lerp(new THREE.Color('#ffffff'), Math.random() * 0.07);
         return base;
       }
 
       var QUALITY = {
-        high: { label: '高', tower: 30000, city: 9500, snow: 850, burst: 340, dpr: 2 },
-        mid:  { label: '中', tower: 18000, city: 6000, snow: 480, burst: 240, dpr: 1.5 },
-        low:  { label: '低', tower: 10000, city: 3400, snow: 260, burst: 150, dpr: 1 }
+        high: { label: '高', tower: 68000, city: 21000, snow: 1700, burst: 560, dpr: 2 },
+        mid:  { label: '中', tower: 34000, city: 12000, snow: 900, burst: 360, dpr: 1.5 },
+        low:  { label: '低', tower: 16000, city: 6000, snow: 450, burst: 200, dpr: 1 }
       };
       function detectQuality() {
         var hc = navigator.hardwareConcurrency || 8;
@@ -483,7 +487,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       var scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(0x050a24, 0.0015);
       var camera = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
-      var camTarget = new THREE.Vector3(0, 25, 0);
+      var camTarget = new THREE.Vector3(0, 27, 0);
 
       // 发光圆点纹理（辉光粒子）
       function makeGlowTexture() {
@@ -554,16 +558,42 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         blending: THREE.AdditiveBlending, depthWrite: false
       }));
       towerGlow.position.set(0, 30, -14);
-      towerGlow.scale.set(120, 105, 1);
+      towerGlow.scale.set(155, 135, 1);
       scene.add(towerGlow);
+      // 塔顶第二层辉光，叠出厚泛光
+      var towerGlow2 = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffc46b, transparent: true, opacity: 0.13,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      towerGlow2.position.set(0, 57, -10);
+      towerGlow2.scale.set(80, 66, 1);
+      scene.add(towerGlow2);
+      // 江面拉长光晕：塔与桥在水面的光柱
+      function waterStreak(x, z, w, color, op) {
+        var s = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: color, transparent: true, opacity: op,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        s.position.set(x, 0.6, z);
+        s.scale.set(w, w * 0.16, 1);
+        scene.add(s);
+        return s;
+      }
+      var streaks = [
+        waterStreak(0, 6, 46, 0xff9a3c, 0.20),
+        waterStreak(52, 14, 40, 0xffc987, 0.15),
+        waterStreak(-30, 4, 30, 0x9fd0ff, 0.10)
+      ];
 
       /* ---------------- 粒子广州塔（着色器：螺旋汇聚生长 + 灯带流动） ---------------- */
       var towerVert = [
         'attribute vec3 aStart;',
         'attribute float aT;',
+        'attribute float aKind;',
         'attribute float aPhase;',
         'uniform float uTime;',
         'uniform float uProgress;',
+        'uniform float uReflect;',
         'uniform float uSize;',
         'uniform vec3 uColorA;',
         'uniform vec3 uColorB;',
@@ -582,9 +612,23 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         '  vec3 base = mix(uColorA, uColorB, smoothstep(0.0, 0.55, aT));',
         '  base = mix(base, uColorC, smoothstep(0.55, 1.0, aT));',
         '  vColor = mix(base, vec3(1.0, 0.98, 0.92), band * 0.16);',
+        '  float sizeMul = 1.0;',
+        '  if (aKind > 0.5 && aKind < 1.5) { vColor = vColor * 1.5 + vec3(0.10, 0.09, 0.07); sizeMul = 1.55; }',
+        '  else if (aKind > 1.5 && aKind < 2.5) { sizeMul = 1.05; }',
+        '  else if (aKind > 2.5 && aKind < 3.5) { vColor = vColor * 1.25 + vec3(0.06); sizeMul = 1.15; }',
+        '  else if (aKind > 3.5) { vColor = vec3(1.0, 0.97, 0.88); sizeMul = 2.6; }',
         '  vFade = 0.78 + 0.22 * sin(uTime * 2.2 + aPhase * 19.0);',
+        '  if (aKind > 0.5 && aKind < 1.5) vFade = min(1.18, vFade * 1.22);',
+        '  if (aKind > 3.5) vFade = 1.15;',
+        '  if (uReflect > 0.5) {',
+        '    float dep = clamp(pos.y / 62.0, 0.0, 1.0);',
+        '    pos.y = -pos.y * 0.72;',
+        '    pos.x += sin(pos.y * 0.55 - uTime * 2.1 + aPhase * 6.2831) * (0.25 + dep * 1.6);',
+        '    pos.z += cos(pos.y * 0.42 - uTime * 1.6 + aPhase * 4.0) * (0.2 + dep * 0.9);',
+        '    vFade *= (1.0 - dep * 0.55) * (0.72 + 0.28 * sin(uTime * 2.6 + pos.y * 0.8 + aPhase * 9.0));',
+        '  }',
         '  vec4 mv = modelViewMatrix * vec4(pos, 1.0);',
-        '  gl_PointSize = uSize * (150.0 / -mv.z);',
+        '  gl_PointSize = uSize * sizeMul * (150.0 / -mv.z);',
         '  gl_Position = projectionMatrix * mv;',
         '}'
       ].join('\n');
@@ -600,17 +644,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       ].join('\n');
 
       function towerRadius(t) {
-        var waist = 2.6;
-        if (t < 0.58) { var k = (0.58 - t) / 0.58; return waist + (7.4 - waist) * k * k; }
-        var k2 = (t - 0.58) / 0.42; return waist + (4.7 - waist) * k2 * k2;
+        // 按广州塔高清正面照量测重定标（以塔脚宽为 1.0）：
+        // 腰位 t=0.65（约为含天线总高的 56%），腰宽 ≈0.30，塔顶宽 ≈0.55，底半径 ≈6.8
+        var waistT = 0.65, waistR = 2.04;
+        var r;
+        if (t < waistT) {
+          var u = (waistT - t) / waistT;
+          r = waistR + 4.46 * Math.pow(u, 1.85);   // t=0 时约 6.5（未含裙摆）
+        } else {
+          var v = (t - waistT) / (1 - waistT);
+          r = waistR + 1.70 * Math.pow(v, 1.65);   // t=1 时约 3.74，塔顶明显放开
+        }
+        if (t < 0.03) r += (0.03 - t) * 10;        // 仅最底 3% 留一点外扩，塔脚约 6.8
+        if (t > 0.97) r *= 1 - (t - 0.97) * 0.35;  // 塔顶仅轻微收口，不再掐尖（顶宽比约 0.545）
+        return r;
       }
-      function makeTowerMaterial(opacity) {
+      function makeTowerMaterial(opacity, reflect) {
         return new THREE.ShaderMaterial({
           vertexShader: towerVert,
           fragmentShader: towerFrag,
           uniforms: {
             uTime: { value: 0 },
             uProgress: { value: 0 },
+            uReflect: { value: reflect ? 1 : 0 },
             uSize: { value: 2.6 },
             uOpacity: { value: opacity },
             uColorA: { value: curA.clone() },
@@ -623,53 +679,114 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         });
       }
       var towerMats = [];
-      var towerPts = null, towerRef = null, towerGeo = null;
+      var towerPts = null, towerRef = null, towerGeo = null, towerBeacon = null;
       var growProgress = 0, grown = false;
 
       function buildTower() {
-        if (towerPts) { scene.remove(towerPts); scene.remove(towerRef); towerGeo.dispose(); towerMats.forEach(function (m) { m.dispose(); }); }
+        if (towerPts) {
+          scene.remove(towerPts); scene.remove(towerRef); towerGeo.dispose();
+          towerMats.forEach(function (m) { m.dispose(); });
+          if (towerBeacon) { scene.remove(towerBeacon); towerBeacon.material.dispose(); towerBeacon = null; }
+        }
         towerMats = [];
         var n = Q.tower;
         var pos = new Float32Array(n * 3), start = new Float32Array(n * 3);
-        var aT = new Float32Array(n), aPhase = new Float32Array(n);
+        var aT = new Float32Array(n), aPhase = new Float32Array(n), aKind = new Float32Array(n);
+        var TWIST = 0.85; // 塔身自下而上扭转约 49°
+        var ELL_X = 1.18, ELL_Z = 0.79; // 椭圆截面：长轴系数由 1.27 收至 1.18，整体更细长
         for (var i = 0; i < n; i++) {
-          var t, r, th = Math.random() * Math.PI * 2;
-          if (Math.random() < 0.035) { // 塔尖天线
-            t = rand(1.0, 1.1);
-            r = (1.1 - t) * 9 + 0.25;
-          } else {
+          var t, ang, rr, kind = 0;
+          var mode = Math.random();
+          if (mode < 0.07) { // 天线桅杆段 ≈7%：桅杆线 + 根部圆盘领口 + 尖端信标（t 上限 1.175，天线约占总高 15%）
+            var sub = Math.random();
+            if (sub < 0.10) { // 桅杆根部小圆盘领口：从塔顶小平台升起
+              t = rand(1.0, 1.018);
+              rr = Math.sqrt(Math.random()) * 2.1;
+              ang = Math.random() * Math.PI * 2;
+              kind = 3;
+              pos[i * 3] = Math.cos(ang) * rr;
+              pos[i * 3 + 1] = t * 62;
+              pos[i * 3 + 2] = Math.sin(ang) * rr;
+            } else if (sub < 0.17) { // 尖端信标点簇：单独提亮加大（着色器 aKind=4），另有常亮信标精灵
+              t = rand(1.166, 1.178);
+              rr = rand(0, 0.30);
+              ang = Math.random() * Math.PI * 2;
+              kind = 4;
+              pos[i * 3] = Math.cos(ang) * rr;
+              pos[i * 3 + 1] = t * 62;
+              pos[i * 3 + 2] = Math.sin(ang) * rr;
+            } else { // 桅杆细线：根部略粗、向尖端收细，保证辉光下仍是一条看得见的线
+              t = rand(1.015, 1.175);
+              rr = Math.max(0.15, (1.175 - t) * 3.4);
+              ang = Math.random() * Math.PI * 2;
+              kind = 3;
+              pos[i * 3] = Math.cos(ang) * rr;
+              pos[i * 3 + 1] = t * 62;
+              pos[i * 3 + 2] = Math.sin(ang) * rr;
+            }
+          } else if (mode < 0.75) { // 菱格网 ≈68%：全塔身 12 排大菱格，两族反向斜线在每格内交叉成 X
+            var ROWS = 12, SEGS = 14;
+            var row = (Math.random() * ROWS) | 0;
+            var u = Math.random();
+            var fam = Math.random() < 0.5 ? 1 : -1;
+            var seg = (Math.random() * SEGS) | 0;
+            t = (row + u) / ROWS;
+            var within = fam > 0 ? u : (1 - u);
+            ang = ((seg + within) / SEGS) * Math.PI * 2 + (row % 2) * (Math.PI / SEGS) + t * TWIST;
+            rr = towerRadius(t) * rand(0.985, 1.015);
+            kind = 1;
+            pos[i * 3] = Math.cos(ang) * rr * ELL_X;
+            pos[i * 3 + 1] = t * 62;
+            pos[i * 3 + 2] = Math.sin(ang) * rr * ELL_Z;
+          } else if (mode < 0.83) { // 环形灯带层 ≈8%
+            t = Math.round(Math.pow(Math.random(), 0.9) * 30) / 30;
+            ang = Math.random() * Math.PI * 2 + t * TWIST;
+            rr = towerRadius(t) * rand(0.99, 1.03);
+            kind = 2;
+            pos[i * 3] = Math.cos(ang) * rr * ELL_X;
+            pos[i * 3 + 1] = t * 62;
+            pos[i * 3 + 2] = Math.sin(ang) * rr * ELL_Z;
+          } else { // 表面微光与内部填充 ≈17%
             t = Math.pow(Math.random(), 0.92);
-            if (Math.random() < 0.34) t = Math.round(t * 22) / 22; // 环形灯带层
-            r = towerRadius(t) * rand(0.93, 1.05);
-            if (Math.random() < 0.12) r *= rand(0.35, 0.85); // 内部填充，显体积
+            ang = Math.random() * Math.PI * 2 + t * TWIST;
+            rr = towerRadius(t) * (Math.random() < 0.14 ? rand(0.4, 0.85) : rand(0.94, 1.04));
+            kind = 0;
+            pos[i * 3] = Math.cos(ang) * rr * ELL_X;
+            pos[i * 3 + 1] = t * 62;
+            pos[i * 3 + 2] = Math.sin(ang) * rr * ELL_Z;
           }
-          var y = t * 62;
-          pos[i * 3] = Math.cos(th) * r;
-          pos[i * 3 + 1] = y;
-          pos[i * 3 + 2] = Math.sin(th) * r;
-          var ang0 = th + t * 10.0, rad0 = rand(30, 52);
+          var ang0 = ang + t * 10.0, rad0 = rand(30, 52);
           start[i * 3] = Math.cos(ang0) * rad0;
           start[i * 3 + 1] = rand(-8, 6);
           start[i * 3 + 2] = Math.sin(ang0) * rad0;
           aT[i] = Math.min(1, t);
+          aKind[i] = kind;
           aPhase[i] = Math.random();
         }
         towerGeo = new THREE.BufferGeometry();
         towerGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         towerGeo.setAttribute('aStart', new THREE.BufferAttribute(start, 3));
         towerGeo.setAttribute('aT', new THREE.BufferAttribute(aT, 1));
+        towerGeo.setAttribute('aKind', new THREE.BufferAttribute(aKind, 1));
         towerGeo.setAttribute('aPhase', new THREE.BufferAttribute(aPhase, 1));
-        var m1 = makeTowerMaterial(0.95);
-        var m2 = makeTowerMaterial(0.30);
+        var m1 = makeTowerMaterial(0.95, false);
+        var m2 = makeTowerMaterial(0.42, true); // 江面镜像：着色器内翻转 + 波纹扰动，亮度随塔身走
         towerMats.push(m1, m2);
         towerPts = new THREE.Points(towerGeo, m1);
         towerPts.frustumCulled = false;
         scene.add(towerPts);
         towerRef = new THREE.Points(towerGeo, m2);
-        towerRef.scale.set(1, -0.55, 1);
-        towerRef.position.y = 0.1;
+        towerRef.position.y = 0.05;
         towerRef.frustumCulled = false;
         scene.add(towerRef);
+        // 桅杆尖端常亮信标：独立精灵，不随粒子闪烁被辉光吞掉
+        towerBeacon = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xfff3cf, transparent: true, opacity: 0.95,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        towerBeacon.position.set(0, 1.175 * 62, 0);
+        towerBeacon.scale.set(3.4, 3.4, 1);
+        scene.add(towerBeacon);
         var p = grown ? 1 : growProgress;
         towerMats.forEach(function (m) { m.uniforms.uProgress.value = p; });
       }
@@ -711,26 +828,31 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           if (Math.abs(bx) < 13 || Math.abs(bx + 31) < 10 || Math.abs(bx - 28) < 11) continue;
           box(bx, rand(-44, -36), rand(5, 8), 6, rand(7, 20), per);
         }
-        // 猎德大桥：桥面 + 独塔 + 扇形拉索
-        var deckN = Math.floor(total * 0.10);
+        // 猎德大桥：桥面 + 独塔 + 双扇面拉索（暖金灯光，单独提亮成扇）
+        function pushBridge(x, y, z) {
+          posArr.push(x, y, z);
+          tmp.set(Math.random() < 0.3 ? '#bfe0ff' : '#ffd9a0').multiplyScalar(rand(0.75, 1.25));
+          colArr.push(tmp.r, tmp.g, tmp.b);
+        }
+        var deckN = Math.floor(total * 0.13);
         for (var dI = 0; dI < deckN; dI++) {
           var sd = Math.random();
-          push(14 + 66 * sd + rand(-0.5, 0.5), 7 + Math.sin(sd * Math.PI) * 2.6 + rand(-0.4, 0.4), 17 - sd * 5 + rand(-1.4, 1.4), false);
+          pushBridge(14 + 66 * sd + rand(-0.5, 0.5), 7 + Math.sin(sd * Math.PI) * 2.6 + rand(-0.35, 0.35), 17 - sd * 5 + rand(-1.2, 1.2));
         }
-        for (var pI = 0; pI < Math.floor(total * 0.05); pI++) {
+        for (var pI = 0; pI < Math.floor(total * 0.06); pI++) {
           var tp = Math.random();
-          push(54 - tp * 5 + rand(-0.7, 0.7), tp * 40, 13.5 + rand(-0.7, 0.7), false);
+          pushBridge(54 - tp * 5 + rand(-0.6, 0.6), tp * 40, 13.5 + rand(-0.6, 0.6));
         }
-        for (var cI = 0; cI < 9; cI++) {
-          var topY = 13 + cI * 3.1, topX = 54 - (topY / 40) * 5;
+        for (var cI = 0; cI < 13; cI++) {
+          var topY = 11 + cI * 2.3, topX = 54 - (topY / 40) * 5;
           var dirs = [-1, 1];
           for (var dd = 0; dd < 2; dd++) {
-            var deckX = 54 + dirs[dd] * (6 + cI * 6.4);
+            var deckX = 54 + dirs[dd] * (5 + cI * 5.6);
             if (deckX < 15 || deckX > 80) continue;
             var deckY = 7 + Math.sin(((deckX - 14) / 66)) * 2.6, deckZ = 17 - ((deckX - 14) / 66) * 5;
-            for (var q = 0; q <= 7; q++) {
-              var f = q / 7;
-              push(topX + (deckX - topX) * f, topY + (deckY - topY) * f, 13.5 + (deckZ - 13.5) * f, false);
+            for (var q = 0; q <= 11; q++) {
+              var f = q / 11;
+              pushBridge(topX + (deckX - topX) * f, topY + (deckY - topY) * f, 13.5 + (deckZ - 13.5) * f);
             }
           }
         }
@@ -748,9 +870,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         cityPts = new THREE.Points(cityGeo, mat);
         cityPts.frustumCulled = false;
         scene.add(cityPts);
-        var matR = mat.clone(); matR.opacity = 0.22;
+        var matR = mat.clone(); matR.opacity = 0.30;
         cityRef = new THREE.Points(cityGeo, matR);
-        cityRef.scale.set(1, -0.55, 1);
+        cityRef.scale.set(1, -0.62, 1);
         cityRef.position.y = 0.1;
         cityRef.frustumCulled = false;
         scene.add(cityRef);
@@ -798,11 +920,74 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       buildLanterns();
 
+      /* ---------------- 珠江游船（灯带船身 + 光轨尾迹） ---------------- */
+      var boat = null, boatGlow = null;
+      function buildBoat() {
+        var posA = [], colA = [];
+        var cHull = new THREE.Color('#2c4a7a'), cWarmB = new THREE.Color('#ffd9a0'), cCoolB = new THREE.Color('#bfe0ff'), tcB = new THREE.Color();
+        function bp(x, y, z, c, s) {
+          posA.push(x, y, z);
+          tcB.copy(c).multiplyScalar(s || 1);
+          colA.push(tcB.r, tcB.g, tcB.b);
+        }
+        var bi2, bx;
+        for (bi2 = 0; bi2 < 250; bi2++) { // 两层甲板灯带
+          bx = rand(-8, 8);
+          bp(bx, (Math.random() < 0.5 ? 1.1 : 2.5) + rand(-0.15, 0.15), (Math.random() < 0.5 ? -1 : 1) * 1.5, Math.random() < 0.7 ? cWarmB : cCoolB, rand(0.7, 1.25));
+        }
+        for (bi2 = 0; bi2 < 80; bi2++) bp(rand(-7.5, 7.5), rand(0.2, 0.9), rand(-1.3, 1.3), cHull, rand(0.6, 1.05));
+        for (bi2 = 0; bi2 < 30; bi2++) bp(rand(-3, 3), 3.6 + rand(-0.2, 0.6), rand(-0.8, 0.8), cWarmB, rand(0.85, 1.35)); // 顶层观光灯
+        var gB = new THREE.BufferGeometry();
+        gB.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posA), 3));
+        gB.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colA), 3));
+        boat = new THREE.Points(gB, new THREE.PointsMaterial({
+          size: 1.5, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        boat.frustumCulled = false;
+        boat.position.set(-95, 0.8, 21);
+        scene.add(boat);
+        boatGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xffc987, transparent: true, opacity: 0.30,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        boatGlow.scale.set(26, 9, 1);
+        boatGlow.position.set(-95, 2.4, 21);
+        scene.add(boatGlow);
+      }
+      buildBoat();
+
       /* ---------------- 3D 烟花 ---------------- */
       var bursts = [];   // 普通烟花
       var textBursts = []; // 粒子文字（弹簧成型）
       var rockets = [];  // 上升弹（精灵）
       var flashes = [];  // 爆点辉光
+
+      /* 拖尾光轨池：火箭与烟花粒子持续留下渐隐光点，形成光轨 */
+      var TRAIL_MAX = 9000;
+      var trailPos = new Float32Array(TRAIL_MAX * 3);
+      var trailCol = new Float32Array(TRAIL_MAX * 3);
+      var trailBase = new Float32Array(TRAIL_MAX * 3);
+      var trailAge = new Float32Array(TRAIL_MAX);
+      var trailLife = new Float32Array(TRAIL_MAX);
+      var trailHead = 0;
+      for (var tI0 = 0; tI0 < TRAIL_MAX; tI0++) { trailPos[tI0 * 3 + 1] = -999; trailLife[tI0] = 1; }
+      var trailGeo = new THREE.BufferGeometry();
+      trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+      trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+      var trailPts = new THREE.Points(trailGeo, new THREE.PointsMaterial({
+        size: 1.15, map: glowTex, vertexColors: true, transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      trailPts.frustumCulled = false;
+      scene.add(trailPts);
+      function emitTrail(x, y, z, r, g, b, life) {
+        var i = trailHead; trailHead = (trailHead + 1) % TRAIL_MAX;
+        trailPos[i * 3] = x; trailPos[i * 3 + 1] = y; trailPos[i * 3 + 2] = z;
+        trailBase[i * 3] = r; trailBase[i * 3 + 1] = g; trailBase[i * 3 + 2] = b;
+        trailCol[i * 3] = r; trailCol[i * 3 + 1] = g; trailCol[i * 3 + 2] = b;
+        trailAge[i] = 0; trailLife[i] = life;
+      }
 
       function addFlash(pos, color, scale) {
         var sp = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -815,11 +1000,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         flashes.push({ sp: sp, age: 0, life: 0.38, scale: scale });
       }
 
-      function spawnBurst(center, type) {
-        type = type || pick(['sphere', 'sphere', 'ring', 'willow', 'double', 'heart', 'star', 'palm']);
-        var count = Q.burst;
+      function spawnBurst(center, type, opts) {
+        opts = opts || {};
+        type = type || pick(['sphere', 'sphere', 'ring', 'willow', 'double', 'heart', 'star', 'palm', 'chrys', 'strobe']);
+        var count = opts.count || Q.burst;
         if (type === 'willow') count = Math.floor(count * 1.15);
         if (type === 'ring') count = Math.floor(count * 0.6);
+        var speedMul = opts.speedMul || 1;
         var pos = new Float32Array(count * 3);
         var vel = new Float32Array(count * 3);
         var col = new Float32Array(count * 3);
@@ -835,6 +1022,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         var bu = new THREE.Vector3().crossVectors(nrm, uu).normalize();
         var bv = new THREE.Vector3().crossVectors(nrm, bu).normalize();
         var grav = 5.2, dragK = 1.15, life = rand(2.0, 2.6);
+        if (opts.life) life = opts.life;
+        if (opts.grav) grav = opts.grav;
         var i, a, sp, dir = new THREE.Vector3(), cc;
         for (i = 0; i < count; i++) {
           pos[i * 3] = center.x; pos[i * 3 + 1] = center.y; pos[i * 3 + 2] = center.z;
@@ -866,11 +1055,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           } else if (type === 'double') {
             dir.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
             sp = (i % 2 ? 10.5 : 19.5) * rand(0.9, 1.08);
+          } else if (type === 'chrys') { // 菊花：长拖尾、缓下坠
+            dir.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
+            sp = 12 + Math.pow(Math.random(), 0.4) * 14;
+            grav = 4.4; dragK = 0.9; life = 3.1;
+          } else if (type === 'strobe') { // 频闪：绽放后明灭闪烁
+            dir.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
+            sp = 12 + Math.pow(Math.random(), 0.45) * 13;
+            grav = 4.6; dragK = 1.0; life = 2.8;
           } else { // sphere
             dir.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
             sp = 12 + Math.pow(Math.random(), 0.45) * 13;
           }
-          vel[i * 3] = dir.x * sp; vel[i * 3 + 1] = dir.y * sp; vel[i * 3 + 2] = dir.z * sp;
+          vel[i * 3] = dir.x * sp * speedMul; vel[i * 3 + 1] = dir.y * sp * speedMul; vel[i * 3 + 2] = dir.z * sp * speedMul;
           cc = (type === 'double' && i % 2) ? c2 : (Math.random() < 0.5 ? c1 : c2);
           var jitter = rand(0.82, 1.1);
           col[i * 3] = Math.min(1, cc.r * jitter); col[i * 3 + 1] = Math.min(1, cc.g * jitter); col[i * 3 + 2] = Math.min(1, cc.b * jitter);
@@ -879,14 +1076,27 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         var mat = new THREE.PointsMaterial({
-          size: 1.55, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
+          size: 1.75, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
           blending: THREE.AdditiveBlending, depthWrite: false
         });
         var pts = new THREE.Points(geo, mat);
         pts.frustumCulled = false;
         scene.add(pts);
-        bursts.push({ pts: pts, vel: vel, age: 0, life: life, grav: grav, dragK: dragK });
-        addFlash(center, c1, type === 'willow' ? 15 : 19);
+        // 烟花江面倒影：共享几何的镜像点云，亮度随本体、带波纹横移
+        var matRf = mat.clone(); matRf.opacity = 0.32; matRf.size = 1.6;
+        var ptsRef = new THREE.Points(geo, matRf);
+        ptsRef.scale.set(1, -0.6, 1);
+        ptsRef.position.y = 0.1;
+        ptsRef.frustumCulled = false;
+        scene.add(ptsRef);
+        bursts.push({
+          pts: pts, ref: ptsRef, vel: vel, age: 0, life: life, grav: grav, dragK: dragK,
+          strobe: type === 'strobe',
+          trailStride: (type === 'chrys' || type === 'willow') ? 3 : 6,
+          child: !opts.child && (type === 'sphere' || type === 'double' || type === 'chrys' || type === 'strobe'),
+          childAt: rand(0.6, 1.0), seed: Math.random() * 10
+        });
+        addFlash(center, c1, opts.child ? 8 : (type === 'willow' ? 18 : 26));
         playBoom();
       }
 
@@ -942,7 +1152,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         var pts = new THREE.Points(geo, mat);
         pts.frustumCulled = false;
         scene.add(pts);
-        textBursts.push({ pts: pts, vel: vel, tgt: tgt, age: 0, life: 3.6 });
+        var matTf = mat.clone(); matTf.opacity = 0.3;
+        var ptsTf = new THREE.Points(geo, matTf);
+        ptsTf.scale.set(1, -0.6, 1);
+        ptsTf.position.y = 0.1;
+        ptsTf.frustumCulled = false;
+        scene.add(ptsTf);
+        textBursts.push({ pts: pts, ref: ptsTf, vel: vel, tgt: tgt, age: 0, life: 3.6, seed: Math.random() * 10 });
         addFlash(center, base, 13);
         playBoom();
       }
@@ -1021,14 +1237,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       /* ---------------- 相机轨道控制（拖拽旋转 / 滚轮 / 双指缩放 / 自动旋转） ---------------- */
-      var theta = 0.55, phi = 1.22, radius = 90;
+      /* 开场镜头：从远处江面低空缓缓推进到全景，结束或用户一碰即交还控制 */
+      var intro = { active: !reducedMotion, t: 0, dur: 5.4, fromR: 188, fromPhi: 1.40, fromTheta: 1.12, toR: 90 };
+      var theta = intro.active ? intro.fromTheta : 0.55;
+      var phi = intro.active ? intro.fromPhi : 1.22;
+      var radius = intro.active ? intro.fromR : 90;
       var thetaT = theta, phiT = phi, radiusT = radius;
       var userZoomed = false;
       var lastInteract = performance.now();
       function poke() { lastInteract = performance.now(); }
       function fitRadius() {
         var fovRad = camera.fov * Math.PI / 360;
-        var v = 45 / Math.tan(fovRad);
+        var v = 50 / Math.tan(fovRad);
         var h = 34 / (Math.tan(fovRad) * Math.max(0.4, camera.aspect));
         return Math.min(200, Math.max(v, h) * 1.04);
       }
@@ -1037,7 +1257,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         radiusT = Math.max(42, Math.min(230, radiusT));
       }
       function updateCamera(dt) {
-        if (performance.now() - lastInteract > 3500 && !reducedMotion) thetaT += dt * 0.045;
+        if (intro.active) {
+          intro.t += dt;
+          var fIn = Math.min(1, intro.t / intro.dur);
+          var eIn = fIn * fIn * (3 - 2 * fIn);
+          radiusT = intro.fromR + (intro.toR - intro.fromR) * eIn;
+          phiT = intro.fromPhi + (1.22 - intro.fromPhi) * eIn;
+          thetaT = intro.fromTheta + (0.55 - intro.fromTheta) * eIn;
+          if (fIn >= 1) { intro.active = false; poke(); }
+        } else if (performance.now() - lastInteract > 3500 && !reducedMotion) thetaT += dt * 0.045;
         var k = 1 - Math.exp(-7 * dt);
         theta += (thetaT - theta) * k;
         phi += (phiT - phi) * k;
@@ -1055,6 +1283,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       var downInfo = null, pinchDist = 0, dragMoved = 0;
       el.addEventListener('pointerdown', function (e) {
         ensureAudio();
+        intro.active = false; // 推进中用户一碰即停
         poke();
         el.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1107,6 +1336,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       el.addEventListener('pointercancel', endPointer);
       el.addEventListener('wheel', function (e) {
         e.preventDefault();
+        intro.active = false;
         poke();
         radiusT *= (1 + e.deltaY * 0.0011);
         userZoomed = true;
@@ -1294,7 +1524,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           u.uColorB.value.copy(curB);
           u.uColorC.value.copy(curC);
         }
-        towerGlow.material.opacity = 0.13 + Math.sin(t * 0.7) * 0.03;
+        if (towerBeacon) { // 信标随塔生长到顶后亮起，之后常亮轻脉动
+          var bp2 = grown ? 1 : Math.max(0, (growProgress - 0.85) / 0.15);
+          towerBeacon.material.opacity = bp2 * (0.88 + 0.12 * Math.sin(t * 2.4));
+          var bs = 3.4 * bp2;
+          towerBeacon.scale.set(bs, bs, 1);
+        }
+        towerGlow.material.opacity = 0.21 + Math.sin(t * 0.7) * 0.04;
+        towerGlow2.material.opacity = 0.12 + Math.sin(t * 0.9 + 1.3) * 0.03;
+        for (var ski = 0; ski < streaks.length; ski++) {
+          streaks[ski].material.opacity = (ski === 0 ? 0.20 : ski === 1 ? 0.15 : 0.10) * (0.8 + 0.2 * Math.sin(t * 1.8 + ski * 2.1));
+        }
+        if (cityRef) cityRef.position.x = Math.sin(t * 1.35) * 0.35; // 城市倒影波纹横移
+
+        // 珠江游船：缓缓横渡江面，船尾拖出光轨尾迹
+        if (boat) {
+          boat.position.x += dt * 3.4;
+          if (boat.position.x > 100) boat.position.x = -100;
+          boatGlow.position.x = boat.position.x;
+          emitTrail(boat.position.x - 9, 0.35, boat.position.z, 0.5, 0.66, 1.0, 1.8);
+          emitTrail(boat.position.x - 6, 0.35, boat.position.z + 1.8, 0.45, 0.6, 0.95, 1.3);
+          emitTrail(boat.position.x, 0.35, boat.position.z + 2.4, 1.0, 0.78, 0.45, 0.8);
+        }
 
         // 飘雪
         if (snowPts) {
@@ -1328,6 +1579,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           r.t += dt / r.dur;
           var e = 1 - Math.pow(1 - Math.min(1, r.t), 2.2);
           r.sp.position.lerpVectors(r.from, r.to, e);
+          emitTrail(r.sp.position.x + rand(-0.3, 0.3), r.sp.position.y + rand(-0.3, 0.3), r.sp.position.z, 1.0, 0.82, 0.5, 0.45);
+          emitTrail(r.sp.position.x, r.sp.position.y - 0.8, r.sp.position.z, 0.9, 0.6, 0.3, 0.6);
           var sc = 2.6 - e * 0.9;
           r.sp.scale.set(sc, sc, 1);
           if (r.t >= 1) {
@@ -1344,6 +1597,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           b.age += dt;
           if (b.age >= b.life) {
             scene.remove(b.pts);
+            if (b.ref) { scene.remove(b.ref); b.ref.material.dispose(); }
             b.pts.geometry.dispose();
             b.pts.material.dispose();
             bursts.splice(bi, 1);
@@ -1360,8 +1614,32 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             bp[pi + 2] += b.vel[pi + 2] * dt;
           }
           b.pts.geometry.attributes.position.needsUpdate = true;
+          // 拖尾光轨：抽样粒子持续留下渐隐光点
+          var bcArr = b.pts.geometry.attributes.color.array;
+          var stride3 = (b.trailStride || 6) * 3;
+          for (var tpi = 0; tpi < bp.length; tpi += stride3) {
+            emitTrail(bp[tpi], bp[tpi + 1], bp[tpi + 2], bcArr[tpi], bcArr[tpi + 1], bcArr[tpi + 2], 0.38);
+          }
+          // 子母弹：大花散开后，内部粒子位置二次爆裂出小花
+          if (b.child && b.age >= b.childAt) {
+            b.child = false;
+            var nChild = qualityName === 'low' ? 4 : 6;
+            for (var cci = 0; cci < nChild; cci++) {
+              var cIdx = ((Math.random() * (bp.length / 3)) | 0) * 3;
+              if (bp[cIdx + 1] < 3) continue;
+              spawnBurst(new THREE.Vector3(bp[cIdx], bp[cIdx + 1], bp[cIdx + 2]),
+                pick(['sphere', 'strobe', 'chrys']),
+                { child: true, count: Math.floor(Q.burst * 0.16), speedMul: 0.42, life: 1.25 });
+            }
+          }
           var remain = b.life - b.age;
-          b.pts.material.opacity = Math.min(0.95, remain / 0.75) * (b.age < 0.06 ? b.age / 0.06 : 1);
+          var baseOp = Math.min(0.95, remain / 0.75) * (b.age < 0.06 ? b.age / 0.06 : 1);
+          if (b.strobe) baseOp *= 0.45 + 0.55 * Math.abs(Math.sin(b.age * 16));
+          b.pts.material.opacity = baseOp;
+          if (b.ref) {
+            b.ref.material.opacity = baseOp * 0.36; // 倒影亮度随本体亮度走
+            b.ref.position.x = Math.sin(t * 2.2 + b.seed) * 0.5; // 波纹横移扰动
+          }
         }
 
         // 文字烟花（弹簧成型 → 停留 → 消散）
@@ -1370,6 +1648,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           tb.age += dt;
           if (tb.age >= tb.life) {
             scene.remove(tb.pts);
+            if (tb.ref) { scene.remove(tb.ref); tb.ref.material.dispose(); }
             tb.pts.geometry.dispose();
             tb.pts.material.dispose();
             textBursts.splice(tbi, 1);
@@ -1396,7 +1675,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           tb.pts.geometry.attributes.position.needsUpdate = true;
           var trem = tb.life - tb.age;
           tb.pts.material.opacity = Math.min(0.98, trem / 0.9);
+          if (tb.ref) {
+            tb.ref.material.opacity = tb.pts.material.opacity * 0.34;
+            tb.ref.position.x = Math.sin(t * 2.0 + tb.seed) * 0.5;
+          }
         }
+
+        // 拖尾光轨更新（渐隐）
+        for (var tri = 0; tri < TRAIL_MAX; tri++) {
+          if (trailPos[tri * 3 + 1] <= -900) continue;
+          trailAge[tri] += dt;
+          var tf = 1 - trailAge[tri] / trailLife[tri];
+          if (tf <= 0) {
+            trailPos[tri * 3 + 1] = -999;
+            trailCol[tri * 3] = trailCol[tri * 3 + 1] = trailCol[tri * 3 + 2] = 0;
+            continue;
+          }
+          trailCol[tri * 3] = trailBase[tri * 3] * tf;
+          trailCol[tri * 3 + 1] = trailBase[tri * 3 + 1] * tf;
+          trailCol[tri * 3 + 2] = trailBase[tri * 3 + 2] * tf;
+        }
+        trailGeo.attributes.position.needsUpdate = true;
+        trailGeo.attributes.color.needsUpdate = true;
 
         // 爆点辉光
         for (var fi = flashes.length - 1; fi >= 0; fi--) {
@@ -1425,7 +1725,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         // 齐放编排
         if (now < finaleUntil && now >= finaleNext) {
           finaleNext = now + 200;
-          launchRocket(randomSkyTarget(), pick(['sphere', 'ring', 'double', 'star', 'palm']));
+          launchRocket(randomSkyTarget(), pick(['sphere', 'ring', 'double', 'star', 'palm', 'chrys', 'strobe']));
         }
         if (finaleTextAt && now >= finaleTextAt) {
           finaleTextAt = 0;
@@ -1445,7 +1745,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         renderer.setSize(w, h);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        if (!userZoomed) { radiusT = fitRadius(); radius = radiusT; }
+        if (!userZoomed && !intro.active) { radiusT = fitRadius(); radius = radiusT; }
         clampCam();
       }
       window.addEventListener('resize', resize);
@@ -1458,7 +1758,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       refreshQualityUI();
       refreshToggles();
       resize();
-      radius = radiusT = fitRadius();
+      if (intro.active) {
+        intro.toR = fitRadius();
+        radius = radiusT = intro.fromR;
+        theta = thetaT = intro.fromTheta;
+        phi = phiT = intro.fromPhi;
+      } else {
+        radius = radiusT = fitRadius();
+      }
       camera.position.set(0, 40, radius);
       lastInteract = performance.now();
       lastAuto = performance.now() + 1800;
