@@ -57,6 +57,57 @@
         color: rgba(238, 241, 255, .62);
       }
 
+      /* ---------- festival title + countdown ---------- */
+      .fest {
+        position: fixed;
+        top: calc(12px + env(safe-area-inset-top, 0px));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        text-align: center;
+        pointer-events: none;
+        transition: opacity 1.2s ease;
+      }
+      body.idle .fest { opacity: .35; }
+      .fest .fname {
+        font-family: "Ma Shan Zheng", "Noto Serif SC", "Songti SC", serif;
+        font-size: clamp(24px, 3vw, 40px);
+        letter-spacing: .22em;
+        text-indent: .22em;
+        color: #ffe9bd;
+        text-shadow: 0 0 16px rgba(245, 180, 80, .5), 0 2px 10px rgba(0,0,0,.65);
+        white-space: nowrap;
+      }
+      .fest .fcount {
+        margin-top: 3px;
+        font-size: clamp(12px, 1.3vw, 16px);
+        letter-spacing: .3em;
+        text-indent: .3em;
+        color: rgba(255, 233, 189, .88);
+        text-shadow: 0 2px 8px rgba(0,0,0,.8);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- blessing input ---------- */
+      .bless-row { display: flex; gap: 8px; }
+      .bless-row input {
+        flex: 1 1 auto;
+        min-width: 0;
+        font: inherit;
+        font-size: 16px;
+        letter-spacing: .1em;
+        color: var(--ink);
+        background: rgba(255,255,255,.07);
+        border: 1px solid rgba(255,255,255,.18);
+        border-radius: 999px;
+        min-height: 48px;
+        padding: 0 18px;
+        outline: none;
+      }
+      .bless-row input:focus { border-color: var(--gold-dim); }
+      .bless-row button { flex: 0 0 auto; }
+
       /* ---------- center greeting ---------- */
       .greeting {
         position: fixed;
@@ -330,6 +381,11 @@
       <p>广州 · 新春</p>
     </div>
 
+    <div class="fest" aria-hidden="true">
+      <div class="fname" id="festName">元旦快乐</div>
+      <div class="fcount" id="festCount">距元旦 0天00时00分00秒</div>
+    </div>
+
     <div class="greeting" id="greeting" aria-hidden="true">
       <div class="big">新春快乐</div>
       <div class="small">花城迎春 · 万事如意</div>
@@ -341,6 +397,7 @@
     <nav class="dock" aria-label="烟花控制">
       <button type="button" class="primary" id="btnFinale">齐放</button>
       <button type="button" id="btnText">福字烟花</button>
+      <button type="button" id="btnShow" aria-pressed="false">烟花盛典</button>
       <span class="sep" aria-hidden="true"></span>
       <div class="themes" role="group" aria-label="配色主题">
         <button type="button" class="dot" data-theme="hongjin" aria-pressed="true" aria-label="红金贺岁配色"></button>
@@ -387,11 +444,21 @@
         </div>
 
         <div class="set-row">
+          <div class="label">写祝福 · 粒子拼字烟花</div>
+          <div class="bless-row">
+            <input type="text" id="blessInput" maxlength="6" placeholder="输入祝福，最多 6 个字" autocomplete="off" />
+            <button type="button" id="btnBless">播放祝福</button>
+          </div>
+        </div>
+
+        <div class="set-row">
           <div class="label">操作说明</div>
           <ul class="howto">
             <li>拖动画面：旋转视角；滚轮或双指：拉近拉远</li>
             <li>点按夜空：烟花在指尖处绽放</li>
             <li>双击画面或点「齐放」：进入烟花齐放，最后拼出福字</li>
+            <li>点「烟花盛典」：自动编排烟花秀，穿插「福」「2027」「广州」拼字烟花</li>
+            <li>在上方「写祝福」里输入文字，点播放祝福即可升空拼字</li>
             <li>停下操作几秒后，镜头会缓慢自动旋转</li>
           </ul>
         </div>
@@ -598,6 +665,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         'uniform vec3 uColorA;',
         'uniform vec3 uColorB;',
         'uniform vec3 uColorC;',
+        'vec3 rainbow(float h) {',
+        '  vec3 c = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);',
+        '  return mix(vec3(1.0), c, 0.82);',
+        '}',
         'varying vec3 vColor;',
         'varying float vFade;',
         'void main() {',
@@ -612,7 +683,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         '  vec3 base = mix(uColorA, uColorB, smoothstep(0.0, 0.55, aT));',
         '  base = mix(base, uColorC, smoothstep(0.55, 1.0, aT));',
         '  vColor = mix(base, vec3(1.0, 0.98, 0.92), band * 0.16);',
+        '  vec3 rbCol = rainbow(aT * 0.9 + uTime * 0.014);',
+        '  vColor = mix(vColor, rbCol * (0.72 + 0.38 * band), 0.38);',
+        '  float flowP = fract(aT - uTime * 0.16 + aPhase * 3.0);',
+        '  float flow = smoothstep(0.0, 0.10, flowP) * smoothstep(0.34, 0.10, flowP);',
+        '  vColor += vec3(1.0, 0.96, 0.86) * flow * 0.55;',
         '  float sizeMul = 1.0;',
+        '  sizeMul *= 1.0 + flow * 0.45;',
         '  if (aKind > 0.5 && aKind < 1.5) { vColor = vColor * 1.5 + vec3(0.10, 0.09, 0.07); sizeMul = 1.55; }',
         '  else if (aKind > 1.5 && aKind < 2.5) { sizeMul = 1.05; }',
         '  else if (aKind > 2.5 && aKind < 3.5) { vColor = vColor * 1.25 + vec3(0.06); sizeMul = 1.15; }',
@@ -957,6 +1034,116 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       buildBoat();
 
+      /* ---------------- 聚散中心阵列：福字悬停（独立粒子池，不动塔身） ---------------- */
+      var arrayPts = null, arrayGeo = null, arrayVel = null, arrayTgt = null;
+      var arrayState = 'idle', arrayTimer = 0;
+      var ARRAY_PERIOD = 45, ARRAY_HOLD = 6;
+      var arrayCenter = new THREE.Vector3(0, 33, 10);
+      function buildArray() {
+        if (arrayPts) { scene.remove(arrayPts); arrayGeo.dispose(); arrayPts.material.dispose(); arrayPts = null; }
+        var src = textPoints('福');
+        if (!src.length) return;
+        var aMinX = 1e9, aMaxX = -1e9, aMinY = 1e9, aMaxY = -1e9, ai;
+        for (ai = 0; ai < src.length; ai++) {
+          if (src[ai][0] < aMinX) aMinX = src[ai][0];
+          if (src[ai][0] > aMaxX) aMaxX = src[ai][0];
+          if (src[ai][1] < aMinY) aMinY = src[ai][1];
+          if (src[ai][1] > aMaxY) aMaxY = src[ai][1];
+        }
+        var aScale = Math.min(24 / Math.max(1, aMaxX - aMinX), 23 / Math.max(1, aMaxY - aMinY));
+        var aCx = (aMinX + aMaxX) / 2, aCy = (aMinY + aMaxY) / 2;
+        var n = src.length;
+        var pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+        arrayVel = new Float32Array(n * 3);
+        arrayTgt = new Float32Array(n * 3);
+        var gold = new THREE.Color('#ffc93f'), tcA = new THREE.Color();
+        for (ai = 0; ai < n; ai++) {
+          arrayTgt[ai * 3] = (src[ai][0] - aCx) * aScale;
+          arrayTgt[ai * 3 + 1] = -(src[ai][1] - aCy) * aScale;
+          arrayTgt[ai * 3 + 2] = rand(-0.5, 0.5);
+          pos[ai * 3 + 1] = -999;
+          tcA.copy(gold).multiplyScalar(rand(0.8, 1.1));
+          col[ai * 3] = Math.min(1, tcA.r); col[ai * 3 + 1] = Math.min(1, tcA.g); col[ai * 3 + 2] = Math.min(1, tcA.b);
+        }
+        arrayGeo = new THREE.BufferGeometry();
+        arrayGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        arrayGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        arrayPts = new THREE.Points(arrayGeo, new THREE.PointsMaterial({
+          size: 1.6, map: glowTex, vertexColors: true, transparent: true, opacity: 0,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        arrayPts.position.copy(arrayCenter);
+        arrayPts.frustumCulled = false;
+        arrayPts.visible = false;
+        scene.add(arrayPts);
+        arrayState = 'idle';
+        arrayTimer = 0;
+      }
+      function updateArray(dt) {
+        if (!arrayPts) return;
+        arrayTimer += dt;
+        var posA = arrayGeo.attributes.position.array;
+        var i3, k;
+        if (arrayState === 'idle') {
+          if (arrayTimer > ARRAY_PERIOD && grown) {
+            arrayState = 'gather'; arrayTimer = 0;
+            for (i3 = 0; i3 < posA.length; i3 += 3) {
+              var th = Math.random() * Math.PI * 2, ph = Math.acos(rand(-1, 1)), rr = rand(20, 34);
+              posA[i3] = rr * Math.sin(ph) * Math.cos(th);
+              posA[i3 + 1] = rr * Math.cos(ph) * 0.7;
+              posA[i3 + 2] = rr * Math.sin(ph) * Math.sin(th);
+              arrayVel[i3] = arrayVel[i3 + 1] = arrayVel[i3 + 2] = 0;
+            }
+            arrayPts.rotation.y = 0;
+            arrayPts.visible = true;
+            arrayGeo.attributes.position.needsUpdate = true;
+          }
+          return;
+        }
+        if (arrayState === 'gather' || arrayState === 'hold') {
+          k = arrayState === 'gather' ? 9 : 14;
+          var dampA = Math.exp(-4.2 * dt);
+          for (i3 = 0; i3 < posA.length; i3 += 3) {
+            arrayVel[i3] += (arrayTgt[i3] - posA[i3]) * k * dt;
+            arrayVel[i3 + 1] += (arrayTgt[i3 + 1] - posA[i3 + 1]) * k * dt;
+            arrayVel[i3 + 2] += (arrayTgt[i3 + 2] - posA[i3 + 2]) * k * dt;
+            arrayVel[i3] *= dampA; arrayVel[i3 + 1] *= dampA; arrayVel[i3 + 2] *= dampA;
+            posA[i3] += arrayVel[i3] * dt;
+            posA[i3 + 1] += arrayVel[i3 + 1] * dt;
+            posA[i3 + 2] += arrayVel[i3 + 2] * dt;
+          }
+          var targetOp = arrayState === 'gather' ? 0.95 : 0.92 + 0.08 * Math.sin(performance.now() * 0.003);
+          arrayPts.material.opacity += (targetOp - arrayPts.material.opacity) * Math.min(1, dt * 2.2);
+          if (arrayState === 'hold') arrayPts.rotation.y += dt * 0.25;
+          if (arrayState === 'gather' && arrayTimer > 3.4) { arrayState = 'hold'; arrayTimer = 0; }
+          else if (arrayState === 'hold' && arrayTimer > ARRAY_HOLD) {
+            arrayState = 'disperse'; arrayTimer = 0;
+            for (i3 = 0; i3 < posA.length; i3 += 3) {
+              var dl = Math.max(4, Math.sqrt(posA[i3] * posA[i3] + posA[i3 + 1] * posA[i3 + 1] + posA[i3 + 2] * posA[i3 + 2]));
+              arrayVel[i3] = posA[i3] / dl * rand(4, 9);
+              arrayVel[i3 + 1] = posA[i3 + 1] / dl * rand(4, 9) + rand(0.5, 2);
+              arrayVel[i3 + 2] = posA[i3 + 2] / dl * rand(4, 9);
+            }
+          }
+        } else if (arrayState === 'disperse') {
+          var dampD = Math.exp(-0.8 * dt);
+          for (i3 = 0; i3 < posA.length; i3 += 3) {
+            arrayVel[i3] *= dampD; arrayVel[i3 + 1] *= dampD; arrayVel[i3 + 2] *= dampD;
+            posA[i3] += arrayVel[i3] * dt;
+            posA[i3 + 1] += arrayVel[i3 + 1] * dt;
+            posA[i3 + 2] += arrayVel[i3 + 2] * dt;
+          }
+          arrayPts.material.opacity = Math.max(0, 0.95 * (1 - arrayTimer / 2.2));
+          if (arrayTimer > 2.2) {
+            arrayState = 'idle'; arrayTimer = 0;
+            arrayPts.visible = false;
+            arrayPts.rotation.y = 0;
+            arrayPts.material.opacity = 0;
+          }
+        }
+        arrayGeo.attributes.position.needsUpdate = true;
+      }
+
       /* ---------------- 3D 烟花 ---------------- */
       var bursts = [];   // 普通烟花
       var textBursts = []; // 粒子文字（弹簧成型）
@@ -1102,31 +1289,41 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       /* 粒子文字烟花：采样字形像素，粒子弹簧飞向目标点成型 */
       var textCache = {};
-      function textPoints(ch) {
-        if (textCache[ch]) return textCache[ch];
+      function textPoints(str) {
+        if (textCache[str]) return textCache[str];
+        var len = Math.max(1, str.length);
         var c = document.createElement('canvas');
-        c.width = c.height = 240;
+        c.width = 240 * len; c.height = 240;
         var g = c.getContext('2d');
         g.font = '700 176px "Noto Serif SC","Songti SC","SimSun",serif';
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillStyle = '#fff';
-        g.fillText(ch, 120, 128);
-        var img = g.getImageData(0, 0, 240, 240).data;
+        g.fillText(str, c.width / 2, 128);
+        var img = g.getImageData(0, 0, c.width, 240).data;
         var step = qualityName === 'high' ? 4 : (qualityName === 'mid' ? 5 : 6);
         var pts = [];
-        for (var y = 0; y < 240; y += step) for (var x = 0; x < 240; x += step) {
-          if (img[(y * 240 + x) * 4 + 3] > 120) pts.push([x - 120, y - 120]);
+        for (var y = 0; y < 240; y += step) for (var x = 0; x < c.width; x += step) {
+          if (img[(y * c.width + x) * 4 + 3] > 120) pts.push([x - c.width / 2, y - 120]);
         }
-        textCache[ch] = pts;
+        textCache[str] = pts;
         return pts;
       }
-      function spawnTextFirework(ch, center) {
-        var src = textPoints(ch);
+      function spawnTextFirework(str, center) {
+        var src = textPoints(str);
         if (!src.length) return;
         center = center || new THREE.Vector3(rand(-8, 8), rand(42, 50), rand(-14, -4));
         var right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
         var up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-        var scale = 0.155;
+        var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+        for (var bq = 0; bq < src.length; bq++) {
+          if (src[bq][0] < minX) minX = src[bq][0];
+          if (src[bq][0] > maxX) maxX = src[bq][0];
+          if (src[bq][1] < minY) minY = src[bq][1];
+          if (src[bq][1] > maxY) maxY = src[bq][1];
+        }
+        var targetW = str.length <= 1 ? 26 : 46;
+        var scale = Math.min(targetW / Math.max(1, maxX - minX), 25 / Math.max(1, maxY - minY));
+        var ctrX = (minX + maxX) / 2, ctrY = (minY + maxY) / 2;
         var n = src.length;
         var pos = new Float32Array(n * 3), vel = new Float32Array(n * 3);
         var col = new Float32Array(n * 3), tgt = new Float32Array(n * 3);
@@ -1136,8 +1333,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           pos[i * 3] = center.x + rand(-1, 1); pos[i * 3 + 1] = center.y + rand(-1, 1); pos[i * 3 + 2] = center.z + rand(-1, 1);
           vel[i * 3] = rand(-3, 3); vel[i * 3 + 1] = rand(-3, 3); vel[i * 3 + 2] = rand(-3, 3);
           var tp = new THREE.Vector3().copy(center)
-            .addScaledVector(right, src[i][0] * scale)
-            .addScaledVector(up, -src[i][1] * scale);
+            .addScaledVector(right, (src[i][0] - ctrX) * scale)
+            .addScaledVector(up, -(src[i][1] - ctrY) * scale);
           tgt[i * 3] = tp.x; tgt[i * 3 + 1] = tp.y; tgt[i * 3 + 2] = tp.z;
           var j = rand(0.85, 1.08);
           col[i * 3] = Math.min(1, base.r * j); col[i * 3 + 1] = Math.min(1, base.g * j); col[i * 3 + 2] = Math.min(1, base.b * j);
@@ -1443,6 +1640,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         buildTower();
         buildCity();
         buildSnow();
+        buildArray();
         refreshQualityUI();
         if (!silent) toast('画质 · ' + Q.label);
       }
@@ -1488,6 +1686,29 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         ensureAudio(); poke(); hideHintSoon();
         spawnTextFirework(pick(['福', '春']));
       });
+
+      /* 烟花盛典：自动编排秀（约 1.2 秒一发，穿插拼字轮播） */
+      var showMode = false, showNext = 0, showCount = 0, showTextIdx = 0;
+      var SHOW_WORDS = ['福', '2027', '广州'];
+      var btnShow = document.getElementById('btnShow');
+      btnShow.addEventListener('click', function () {
+        ensureAudio(); poke(); hideHintSoon();
+        showMode = !showMode;
+        btnShow.setAttribute('aria-pressed', showMode ? 'true' : 'false');
+        if (showMode) showNext = 0;
+        toast(showMode ? '烟花盛典开始' : '烟花盛典已停止');
+      });
+
+      /* 写祝福：设置面板输入 -> 粒子拼字烟花 */
+      var blessInput = document.getElementById('blessInput');
+      document.getElementById('btnBless').addEventListener('click', function () {
+        var s = Array.from((blessInput.value || '').replace(/\s+/g, '')).slice(0, 6).join('');
+        if (!s) { toast('先写一句祝福吧'); return; }
+        ensureAudio(); poke(); hideHintSoon();
+        overlay.classList.remove('open');
+        spawnTextFirework(s, skyPoint(0, 46, -8));
+        toast('祝福升空 · ' + s);
+      });
       document.getElementById('btnFull').addEventListener('click', function () {
         poke();
         if (document.fullscreenElement) document.exitFullscreen();
@@ -1495,9 +1716,48 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       });
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') overlay.classList.remove('open');
+        if (e.target && e.target.tagName === 'INPUT') return;
         if (e.code === 'Space') { e.preventDefault(); launchRocket(randomSkyTarget()); }
         if (e.key === 'f' || e.key === 'F') startFinale();
       });
+
+      /* ---------------- 节日标题与实时倒计时 ---------------- */
+      var FESTIVALS = [];
+      (function buildFestivals() {
+        var lunar = { 2026: [['春节', 2, 17], ['元宵', 3, 3]], 2027: [['春节', 2, 17], ['元宵', 3, 3]] };
+        var y0 = new Date().getFullYear();
+        for (var yy = y0 - 1; yy <= y0 + 2; yy++) {
+          FESTIVALS.push({ name: '元旦', date: new Date(yy, 0, 1) });
+          var L = lunar[yy];
+          if (L) for (var fi3 = 0; fi3 < L.length; fi3++) FESTIVALS.push({ name: L[fi3][0], date: new Date(yy, L[fi3][1] - 1, L[fi3][2]) });
+        }
+        FESTIVALS.sort(function (a, b) { return a.date - b.date; });
+      })();
+      var festNameEl = document.getElementById('festName');
+      var festCountEl = document.getElementById('festCount');
+      function pad2(n) { return (n < 10 ? '0' : '') + n; }
+      function updateFestival() {
+        var nowD = new Date();
+        var todayD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+        var cur = null;
+        for (var i = 0; i < FESTIVALS.length; i++) {
+          if (FESTIVALS[i].date >= todayD) { cur = FESTIVALS[i]; break; }
+        }
+        if (!cur) return;
+        festNameEl.textContent = cur.name + '快乐';
+        var gBig = document.querySelector('#greeting .big');
+        if (gBig) gBig.textContent = cur.name + '快乐';
+        var diff = Math.floor((cur.date - nowD) / 1000);
+        if (diff <= 0) {
+          festCountEl.textContent = '就是今天 · ' + cur.name + '快乐';
+        } else {
+          var dd = Math.floor(diff / 86400), hh = Math.floor((diff % 86400) / 3600),
+              mm = Math.floor((diff % 3600) / 60), ss = diff % 60;
+          festCountEl.textContent = '距' + cur.name + ' ' + dd + '天' + pad2(hh) + '时' + pad2(mm) + '分' + pad2(ss) + '秒';
+        }
+      }
+      updateFestival();
+      setInterval(updateFestival, 1000);
 
       /* ---------------- 主循环 ---------------- */
       var clock = new THREE.Clock();
@@ -1681,6 +1941,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           }
         }
 
+        // 聚散中心阵列（福字悬停）
+        updateArray(dt);
+
         // 拖尾光轨更新（渐隐）
         for (var tri = 0; tri < TRAIL_MAX; tri++) {
           if (trailPos[tri * 3 + 1] <= -900) continue;
@@ -1714,8 +1977,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           fl.sp.material.opacity = 0.85 * (1 - fk);
         }
 
+        // 烟花盛典编排：约 1.2 秒一发，每第 5 发换拼字烟花轮播
+        if (showMode && grown && !overlay.classList.contains('open') && now >= showNext) {
+          showNext = now + 1200;
+          showCount++;
+          if (showCount % 5 === 0) {
+            spawnTextFirework(SHOW_WORDS[showTextIdx % SHOW_WORDS.length], skyPoint(rand(-6, 6), rand(44, 50), rand(-12, -6)));
+            showTextIdx++;
+          } else {
+            launchRocket(randomSkyTarget(), pick(['sphere', 'ring', 'double', 'star', 'palm', 'chrys', 'strobe', 'willow', 'heart']));
+          }
+        }
         // 自动秀
-        if (autoShow && grown && now > finaleUntil && now - lastAuto > (reducedMotion ? 2600 : 1500) && rockets.length < 3 && !overlay.classList.contains('open')) {
+        if (autoShow && !showMode && grown && now > finaleUntil && now - lastAuto > (reducedMotion ? 2600 : 1500) && rockets.length < 3 && !overlay.classList.contains('open')) {
           lastAuto = now;
           launchRocket(randomSkyTarget());
           if (Math.random() > 0.7) {
@@ -1754,6 +2028,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       buildTower();
       buildCity();
       buildSnow();
+      buildArray();
       refreshThemeUI();
       refreshQualityUI();
       refreshToggles();
