@@ -462,7 +462,8 @@
 
     <nav class="dock" aria-label="烟花控制">
       <button type="button" class="primary" id="btnFinale">齐放</button>
-      <button type="button" id="btnText">福字烟花</button>
+      <button type="button" id="btnTextYd">元旦快乐</button>
+      <button type="button" id="btnTextXn">新年快乐</button>
       <button type="button" id="btnShow" aria-pressed="false">烟花盛典</button>
       <span class="sep" aria-hidden="true"></span>
       <div class="themes" role="group" aria-label="配色主题">
@@ -522,8 +523,8 @@
           <ul class="howto">
             <li>拖动画面：旋转视角；滚轮或双指：拉近拉远</li>
             <li>点按夜空：烟花在指尖处绽放</li>
-            <li>双击画面或点「齐放」：进入烟花齐放，最后拼出福字</li>
-            <li>点「烟花盛典」：自动编排烟花秀，穿插「福」「2027」「广州」「理想」拼字烟花</li>
+            <li>双击画面或点「齐放」：进入烟花齐放，最后拼出新年快乐</li>
+            <li>点「烟花盛典」：自动编排烟花秀，穿插「元旦快乐」「2027」「广州」「理想」「新年快乐」拼字烟花</li>
             <li>江边驶过的粒子侧影车是理想 i9，车头星环灯带会在江面拖出光影</li>
             <li>在上方「写祝福」里输入文字，点播放祝福即可升空拼字</li>
             <li>停下操作几秒后，镜头会缓慢自动旋转</li>
@@ -1126,7 +1127,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       /* ---------------- 理想 i9 粒子侧影车（江边道路往返 · 星环灯带） ---------------- */
       var carGrp = null, carRefl = null;
       var carT = 0.4, carDir = 1;
-      var CAR_Z = 11, CAR_Y = 1.05;
+      var CAR_Z = 11, CAR_Y = 1.05, CAR_SCALE = 1.32;
       // 江边道路：一条暗色路面沿江展开，车在其上往返
       var roadMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(250, 7.5),
@@ -1155,8 +1156,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (carRefl) { scene.remove(carRefl); carRefl.material.dispose(); carRefl = null; }
         var scaleN = qualityName === 'high' ? 1 : (qualityName === 'mid' ? 0.7 : 0.5);
         var posB = [], colB = [];
-        var cBody = new THREE.Color('#5a7396'), cBodyDim = new THREE.Color('#2e405c'),
-            cGlass = new THREE.Color('#8fb6d9'), cWheel = new THREE.Color('#7d97b5'), tcC = new THREE.Color();
+        var cBody = new THREE.Color('#82a2cc'), cBodyDim = new THREE.Color('#4a6a99'),
+            cGlass = new THREE.Color('#b9dcf5'), cWheel = new THREE.Color('#b4cde8'), tcC = new THREE.Color();
         function bp(x, y, z, c, s2) {
           posB.push(x, y, z);
           tcC.copy(c).multiplyScalar(s2 || 1);
@@ -1176,32 +1177,32 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           for (pj2 = 0; pj2 < steps; pj2++) {
             var fSeg = pj2 / steps;
             var ox = pa[0] + (pb[0] - pa[0]) * fSeg, oy = pa[1] + (pb[1] - pa[1]) * fSeg;
-            bp(ox, oy, rand(-0.1, 0.1), Math.random() < 0.6 ? cBody : cBodyDim, rand(0.75, 1.3));
-            if (Math.random() < 0.5) bp(ox, oy, rand(-0.34, 0.34), cBodyDim, rand(0.4, 0.8));
+            bp(ox, oy, rand(-0.1, 0.1), Math.random() < 0.6 ? cBody : cBodyDim, rand(0.95, 1.6));
+            if (Math.random() < 0.5) bp(ox, oy, rand(-0.34, 0.34), cBodyDim, rand(0.55, 1.0));
           }
         }
         // 车窗带：平直车顶下的一条玻璃带
         var wi2;
-        for (wi2 = 0; wi2 < Math.round(120 * scaleN); wi2++) {
+        for (wi2 = 0; wi2 < Math.round(175 * scaleN); wi2++) {
           var wx = rand(-6.3, 3.1);
           var wy = (wx > 2 ? 3.42 + (3.1 - wx) * 0.28 : 3.5) + rand(-0.09, 0.09);
-          bp(wx, wy, rand(-0.12, 0.12), cGlass, rand(0.55, 1.05));
+          bp(wx, wy, rand(-0.12, 0.12), cGlass, rand(0.85, 1.4));
         }
         // 车身稀疏填充，勾出体量
         var fi2;
-        for (fi2 = 0; fi2 < Math.round(520 * scaleN); fi2++) {
+        for (fi2 = 0; fi2 < Math.round(820 * scaleN); fi2++) {
           var fx = rand(-7.3, 7.35);
           var ry = carRoofY(fx);
           if (ry <= 0.9) continue;
-          bp(fx, rand(0.72, ry - 0.18), rand(-0.3, 0.3), cBodyDim, rand(0.3, 0.65));
+          bp(fx, rand(0.72, ry - 0.18), rand(-0.3, 0.3), cBodyDim, rand(0.5, 0.95));
         }
         // 双轮：轮圈环 + 轮毂
         var wheelX = [4.55, -4.55], ki2, kj2;
         for (ki2 = 0; ki2 < 2; ki2++) {
           var wcx = wheelX[ki2];
-          for (kj2 = 0; kj2 < Math.round(46 * scaleN); kj2++) {
-            var wa = (kj2 / 46) * Math.PI * 2;
-            bp(wcx + Math.cos(wa) * 0.8, 0.82 + Math.sin(wa) * 0.8, rand(-0.08, 0.08), cWheel, rand(0.7, 1.15));
+          for (kj2 = 0; kj2 < Math.round(56 * scaleN); kj2++) {
+            var wa = (kj2 / 56) * Math.PI * 2;
+            bp(wcx + Math.cos(wa) * 0.8, 0.82 + Math.sin(wa) * 0.8, rand(-0.08, 0.08), cWheel, rand(0.85, 1.35));
           }
           for (kj2 = 0; kj2 < 8; kj2++) bp(wcx + rand(-0.2, 0.2), 0.82 + rand(-0.2, 0.2), 0, cWheel, rand(0.8, 1.2));
         }
@@ -1209,48 +1210,62 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         gCar.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posB), 3));
         gCar.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colB), 3));
         var bodyPts = new THREE.Points(gCar, new THREE.PointsMaterial({
-          size: 1.45, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
+          size: 1.75, map: glowTex, vertexColors: true, transparent: true, opacity: 0.98,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
         bodyPts.frustumCulled = false;
-        // 星环灯带：一条连续高亮粒子带——沿腰线横贯车身 + 车头竖向转折，暖白高亮
+        // 星环灯带：一条连续高亮粒子带——沿腰线横贯车身 + 车头竖向转折，暖白高亮（三排加粗，理想标志性灯带）
         var posR = [], ri2;
-        var ringSteps = Math.round(150 * scaleN);
+        var ringSteps = Math.round(170 * scaleN);
         for (ri2 = 0; ri2 <= ringSteps; ri2++) {
           var ru = ri2 / ringSteps;
           var rx = -7.55 + ru * 15.25;
           var ry2 = 2.52 + Math.sin(ru * Math.PI) * 0.16;
-          posR.push(rx, ry2, 0.2); posR.push(rx, ry2, -0.2);
+          posR.push(rx, ry2, 0.27); posR.push(rx, ry2, 0); posR.push(rx, ry2, -0.27);
         }
-        var faceSteps = Math.round(16 * scaleN);
+        var faceSteps = Math.round(20 * scaleN);
         for (ri2 = 0; ri2 <= faceSteps; ri2++) {
           var fy = 1.55 + (ri2 / faceSteps) * 0.98;
-          posR.push(7.72, fy, 0.14); posR.push(7.72, fy, -0.14);
+          posR.push(7.72, fy, 0.2); posR.push(7.72, fy, 0); posR.push(7.72, fy, -0.2);
         }
         var gRing = new THREE.BufferGeometry();
         gRing.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posR), 3));
         var ringPts = new THREE.Points(gRing, new THREE.PointsMaterial({
-          size: 2.3, map: glowTex, color: 0xffedbe, transparent: true, opacity: 0.98,
+          size: 2.9, map: glowTex, color: 0xfff3d0, transparent: true, opacity: 1.0,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
         ringPts.frustumCulled = false;
-        var carGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex, color: 0xffe9bb, transparent: true, opacity: 0.5,
+        // 车尾红色贯穿灯段：与车头灯带呼应，侧面尾端一小段红光
+        var posT = [], ti2;
+        var tailSteps = Math.round(14 * scaleN);
+        for (ti2 = 0; ti2 <= tailSteps; ti2++) {
+          var ty = 1.6 + (ti2 / tailSteps) * 0.95;
+          posT.push(-7.62, ty, 0.18); posT.push(-7.62, ty, -0.18);
+        }
+        var gTail = new THREE.BufferGeometry();
+        gTail.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posT), 3));
+        var tailPts = new THREE.Points(gTail, new THREE.PointsMaterial({
+          size: 2.6, map: glowTex, color: 0xff4438, transparent: true, opacity: 0.95,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
-        carGlow.scale.set(6.5, 3.6, 1);
+        tailPts.frustumCulled = false;
+        var carGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xffe9bb, transparent: true, opacity: 0.62,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        carGlow.scale.set(8.5, 4.6, 1);
         carGlow.position.set(7.5, 2.0, 0);
         carGrp = new THREE.Group();
-        carGrp.add(bodyPts); carGrp.add(ringPts); carGrp.add(carGlow);
+        carGrp.add(bodyPts); carGrp.add(ringPts); carGrp.add(tailPts); carGrp.add(carGlow);
         carGrp.position.set(Math.sin(carT) * 86, CAR_Y, CAR_Z);
-        carGrp.scale.x = carDir;
+        carGrp.scale.set(carDir * CAR_SCALE, CAR_SCALE, CAR_SCALE);
         scene.add(carGrp);
         // 星环灯带在江面的光倒影：一条贴水面的发光长带，随车移动
         carRefl = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex, color: 0xffdf9e, transparent: true, opacity: 0.15,
+          map: glowTex, color: 0xffdf9e, transparent: true, opacity: 0.2,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
-        carRefl.scale.set(24, 2.8, 1);
+        carRefl.scale.set(32, 3.6, 1);
         carRefl.position.set(carGrp.position.x, 0.5, CAR_Z + 5.5);
         scene.add(carRefl);
       }
@@ -1291,14 +1306,15 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         arcGrp.visible = true;
       }
 
-      /* ---------------- 聚散中心阵列：福字悬停（独立粒子池，不动塔身） ---------------- */
+      /* ---------------- 聚散中心阵列：祝福语悬停（独立粒子池，不动塔身） ---------------- */
       var arrayPts = null, arrayGeo = null, arrayVel = null, arrayTgt = null;
       var arrayState = 'idle', arrayTimer = 0;
+      var ARRAY_WORDS = ['元旦快乐', '新年快乐'], arrayWordIdx = 0;
       var ARRAY_PERIOD = 45, ARRAY_HOLD = 6;
       var arrayCenter = new THREE.Vector3(0, 33, 10);
       function buildArray() {
         if (arrayPts) { scene.remove(arrayPts); arrayGeo.dispose(); arrayPts.material.dispose(); arrayPts = null; }
-        var src = textPoints('福');
+        var src = textPoints(ARRAY_WORDS[arrayWordIdx % ARRAY_WORDS.length]);
         if (!src.length) return;
         var aMinX = 1e9, aMaxX = -1e9, aMinY = 1e9, aMaxY = -1e9, ai;
         for (ai = 0; ai < src.length; ai++) {
@@ -1396,6 +1412,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             arrayPts.visible = false;
             arrayPts.rotation.y = 0;
             arrayPts.material.opacity = 0;
+            arrayWordIdx++;
+            buildArray(); // 下一轮换另一句祝福语
           }
         }
         arrayGeo.attributes.position.needsUpdate = true;
@@ -1942,14 +1960,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       document.getElementById('btnFinale').addEventListener('click', function () { ensureAudio(); poke(); hideHintSoon(); startFinale(); });
-      document.getElementById('btnText').addEventListener('click', function () {
+      document.getElementById('btnTextYd').addEventListener('click', function () {
         ensureAudio(); poke(); hideHintSoon();
-        spawnTextFirework(pick(['福', '春']));
+        spawnTextFirework('元旦快乐');
+      });
+      document.getElementById('btnTextXn').addEventListener('click', function () {
+        ensureAudio(); poke(); hideHintSoon();
+        spawnTextFirework('新年快乐');
       });
 
       /* 烟花盛典：自动编排秀（约 1.2 秒一发，穿插拼字轮播） */
       var showMode = false, showNext = 0, showCount = 0, showTextIdx = 0;
-      var SHOW_WORDS = ['福', '2027', '广州', '理想'];
+      var SHOW_WORDS = ['元旦快乐', '2027', '广州', '理想', '新年快乐'];
       var btnShow = document.getElementById('btnShow');
       btnShow.addEventListener('click', function () {
         ensureAudio(); poke(); hideHintSoon();
@@ -2091,12 +2113,12 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           carT += dt * 0.105;
           var carX = Math.sin(carT) * 86;
           var nd = Math.cos(carT) >= 0 ? 1 : -1;
-          if (nd !== carDir) { carDir = nd; carGrp.scale.x = nd; }
+          if (nd !== carDir) { carDir = nd; carGrp.scale.x = nd * CAR_SCALE; }
           carGrp.position.x = carX;
           carGrp.position.y = CAR_Y + Math.sin(t * 2.1) * 0.035;
           if (carRefl) {
             carRefl.position.x = carX;
-            carRefl.material.opacity = 0.13 + 0.05 * Math.sin(t * 2.3 + 1.0);
+            carRefl.material.opacity = 0.19 + 0.06 * Math.sin(t * 2.3 + 1.0);
           }
         }
 
@@ -2306,7 +2328,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         if (finaleTextAt && now >= finaleTextAt) {
           finaleTextAt = 0;
-          spawnTextFirework('福', skyPoint(0, 46, -8));
+          spawnTextFirework('新年快乐', skyPoint(0, 46, -8));
           showGreeting(4200);
         }
 
