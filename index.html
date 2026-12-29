@@ -593,8 +593,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       var QUALITY = {
-        high: { label: '高', tower: 68000, city: 21000, snow: 1700, burst: 560, dpr: 2 },
-        mid:  { label: '中', tower: 34000, city: 12000, snow: 900, burst: 360, dpr: 1.5 },
+        high: { label: '高', tower: 78000, city: 24000, snow: 1700, burst: 620, dpr: 2 },
+        mid:  { label: '中', tower: 38000, city: 13500, snow: 900, burst: 390, dpr: 1.5 },
         low:  { label: '低', tower: 16000, city: 6000, snow: 450, burst: 200, dpr: 1 }
       };
       function detectQuality() {
@@ -702,7 +702,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         var pts = new THREE.Points(geo, new THREE.PointsMaterial({
-          color: 0xcfe0ff, size: 1.5, sizeAttenuation: false,
+          color: 0xcfe0ff, size: 1.15, sizeAttenuation: false,
           transparent: true, opacity: 0.75, depthWrite: false, fog: false
         }));
         scene.add(pts);
@@ -834,7 +834,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
             uTime: { value: 0 },
             uProgress: { value: 0 },
             uReflect: { value: reflect ? 1 : 0 },
-            uSize: { value: 2.6 },
+            uSize: { value: 1.9 },
             uOpacity: { value: opacity },
             uColorA: { value: curA.clone() },
             uColorB: { value: curB.clone() },
@@ -1031,7 +1031,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         cityGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posArr), 3));
         cityGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colArr), 3));
         var mat = new THREE.PointsMaterial({
-          size: 1.7, map: glowTex, vertexColors: true, transparent: true, opacity: 0.85,
+          size: 1.25, map: glowTex, vertexColors: true, transparent: true, opacity: 0.85,
           blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
         });
         cityPts = new THREE.Points(cityGeo, mat);
@@ -1063,7 +1063,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         snowGeo = new THREE.BufferGeometry();
         snowGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({
-          color: 0xe8eeff, size: 1.05, map: glowTex, transparent: true, opacity: 0.75,
+          color: 0xe8eeff, size: 0.8, map: glowTex, transparent: true, opacity: 0.75,
           depthWrite: false, blending: THREE.AdditiveBlending
         }));
         snowPts.frustumCulled = false;
@@ -1108,7 +1108,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         gB.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posA), 3));
         gB.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colA), 3));
         boat = new THREE.Points(gB, new THREE.PointsMaterial({
-          size: 1.5, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
+          size: 1.1, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
         boat.frustumCulled = false;
@@ -1173,7 +1173,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         for (pi2 = 0; pi2 < prof.length; pi2++) {
           var pa = prof[pi2], pb = prof[(pi2 + 1) % prof.length];
           var segLen = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
-          var steps = Math.max(2, Math.round(segLen / 0.14 * scaleN));
+          var steps = Math.max(2, Math.round(segLen / 0.105 * scaleN));
           for (pj2 = 0; pj2 < steps; pj2++) {
             var fSeg = pj2 / steps;
             var ox = pa[0] + (pb[0] - pa[0]) * fSeg, oy = pa[1] + (pb[1] - pa[1]) * fSeg;
@@ -1183,14 +1183,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         // 车窗带：平直车顶下的一条玻璃带
         var wi2;
-        for (wi2 = 0; wi2 < Math.round(175 * scaleN); wi2++) {
+        for (wi2 = 0; wi2 < Math.round(215 * scaleN); wi2++) {
           var wx = rand(-6.3, 3.1);
           var wy = (wx > 2 ? 3.42 + (3.1 - wx) * 0.28 : 3.5) + rand(-0.09, 0.09);
           bp(wx, wy, rand(-0.12, 0.12), cGlass, rand(0.85, 1.4));
         }
         // 车身稀疏填充，勾出体量
         var fi2;
-        for (fi2 = 0; fi2 < Math.round(820 * scaleN); fi2++) {
+        for (fi2 = 0; fi2 < Math.round(1000 * scaleN); fi2++) {
           var fx = rand(-7.3, 7.35);
           var ry = carRoofY(fx);
           if (ry <= 0.9) continue;
@@ -1210,13 +1210,13 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         gCar.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posB), 3));
         gCar.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colB), 3));
         var bodyPts = new THREE.Points(gCar, new THREE.PointsMaterial({
-          size: 1.75, map: glowTex, vertexColors: true, transparent: true, opacity: 0.98,
+          size: 1.3, map: glowTex, vertexColors: true, transparent: true, opacity: 0.98,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
         bodyPts.frustumCulled = false;
         // 星环灯带：一条连续高亮粒子带——沿腰线横贯车身 + 车头竖向转折，暖白高亮（三排加粗，理想标志性灯带）
         var posR = [], ri2;
-        var ringSteps = Math.round(170 * scaleN);
+        var ringSteps = Math.round(205 * scaleN);
         for (ri2 = 0; ri2 <= ringSteps; ri2++) {
           var ru = ri2 / ringSteps;
           var rx = -7.55 + ru * 15.25;
@@ -1231,7 +1231,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         var gRing = new THREE.BufferGeometry();
         gRing.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posR), 3));
         var ringPts = new THREE.Points(gRing, new THREE.PointsMaterial({
-          size: 2.9, map: glowTex, color: 0xfff3d0, transparent: true, opacity: 1.0,
+          size: 2.15, map: glowTex, color: 0xfff3d0, transparent: true, opacity: 1.0,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
         ringPts.frustumCulled = false;
@@ -1245,7 +1245,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         var gTail = new THREE.BufferGeometry();
         gTail.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posT), 3));
         var tailPts = new THREE.Points(gTail, new THREE.PointsMaterial({
-          size: 2.6, map: glowTex, color: 0xff4438, transparent: true, opacity: 0.95,
+          size: 1.95, map: glowTex, color: 0xff4438, transparent: true, opacity: 0.95,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
         tailPts.frustumCulled = false;
@@ -1287,7 +1287,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         arcMats = [];
         for (ai3 = 0; ai3 < 3; ai3++) {
           var mArc = new THREE.PointsMaterial({
-            size: 2.4, map: glowTex, color: 0xffeecf, transparent: true, opacity: 0,
+            size: 1.75, map: glowTex, color: 0xffeecf, transparent: true, opacity: 0,
             blending: THREE.AdditiveBlending, depthWrite: false
           });
           var pArc = new THREE.Points(gArc, mArc);
@@ -1342,7 +1342,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         arrayGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         arrayGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         arrayPts = new THREE.Points(arrayGeo, new THREE.PointsMaterial({
-          size: 1.6, map: glowTex, vertexColors: true, transparent: true, opacity: 0,
+          size: 1.15, map: glowTex, vertexColors: true, transparent: true, opacity: 0,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
         arrayPts.position.copy(arrayCenter);
@@ -1438,7 +1438,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
       trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
       var trailPts = new THREE.Points(trailGeo, new THREE.PointsMaterial({
-        size: 1.15, map: glowTex, vertexColors: true, transparent: true, opacity: 0.85,
+        size: 0.85, map: glowTex, vertexColors: true, transparent: true, opacity: 0.85,
         blending: THREE.AdditiveBlending, depthWrite: false
       }));
       trailPts.frustumCulled = false;
@@ -1538,7 +1538,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         var mat = new THREE.PointsMaterial({
-          size: 1.75, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
+          size: 1.3, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
           blending: THREE.AdditiveBlending, depthWrite: false
         });
         var pts = new THREE.Points(geo, mat);
@@ -1575,7 +1575,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         g.fillStyle = '#fff';
         g.fillText(str, c.width / 2, 128);
         var img = g.getImageData(0, 0, c.width, 240).data;
-        var step = qualityName === 'high' ? 4 : (qualityName === 'mid' ? 5 : 6);
+        var step = qualityName === 'high' ? 3 : (qualityName === 'mid' ? 4 : 5);
         var pts = [];
         for (var y = 0; y < 240; y += step) for (var x = 0; x < c.width; x += step) {
           if (img[(y * c.width + x) * 4 + 3] > 120) pts.push([x - c.width / 2, y - 120]);
@@ -1618,7 +1618,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         var mat = new THREE.PointsMaterial({
-          size: 1.7, map: glowTex, vertexColors: true, transparent: true, opacity: 0.98,
+          size: 1.25, map: glowTex, vertexColors: true, transparent: true, opacity: 0.98,
           blending: THREE.AdditiveBlending, depthWrite: false
         });
         var pts = new THREE.Points(geo, mat);
