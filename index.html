@@ -593,8 +593,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       var QUALITY = {
-        high: { label: '高', tower: 78000, city: 24000, snow: 1700, burst: 620, dpr: 2 },
-        mid:  { label: '中', tower: 38000, city: 13500, snow: 900, burst: 390, dpr: 1.5 },
+        high: { label: '高', tower: 78000, city: 24000, snow: 1700, burst: 620, dpr: 2.5 },
+        mid:  { label: '中', tower: 38000, city: 13500, snow: 900, burst: 390, dpr: 2 },
         low:  { label: '低', tower: 16000, city: 6000, snow: 450, burst: 200, dpr: 1 }
       };
       function detectQuality() {
@@ -775,19 +775,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         '  base = mix(base, uColorC, smoothstep(0.55, 1.0, aT));',
         '  vColor = mix(base, vec3(1.0, 0.98, 0.92), band * 0.16);',
         '  vec3 rbCol = rainbow(aT * 0.9 + uTime * 0.014);',
-        '  vColor = mix(vColor, rbCol * (0.72 + 0.38 * band), 0.38);',
+        '  vColor = mix(vColor, rbCol * (0.66 + 0.30 * band), 0.30);',
         '  float flowP = fract(aT - uTime * 0.16 + aPhase * 3.0);',
         '  float flow = smoothstep(0.0, 0.10, flowP) * smoothstep(0.34, 0.10, flowP);',
-        '  vColor += vec3(1.0, 0.96, 0.86) * flow * 0.55;',
+        '  vColor += vec3(1.0, 0.96, 0.86) * flow * 0.35;',
         '  float sizeMul = 1.0;',
         '  sizeMul *= 1.0 + flow * 0.45;',
-        '  if (aKind > 0.5 && aKind < 1.5) { vColor = vColor * 1.5 + vec3(0.10, 0.09, 0.07); sizeMul = 1.55; }',
+        '  if (aKind > 0.5 && aKind < 1.5) { vColor = vColor * 1.28 + vec3(0.07, 0.06, 0.05); sizeMul = 1.4; }',
         '  else if (aKind > 1.5 && aKind < 2.5) { sizeMul = 1.05; }',
-        '  else if (aKind > 2.5 && aKind < 3.5) { vColor = vColor * 1.25 + vec3(0.06); sizeMul = 1.15; }',
+        '  else if (aKind > 2.5 && aKind < 3.5) { vColor = vColor * 1.15 + vec3(0.04); sizeMul = 1.15; }',
         '  else if (aKind > 3.5) { vColor = vec3(1.0, 0.97, 0.88); sizeMul = 2.6; }',
-        '  vFade = 0.78 + 0.22 * sin(uTime * 2.2 + aPhase * 19.0);',
-        '  if (aKind > 0.5 && aKind < 1.5) vFade = min(1.18, vFade * 1.22);',
-        '  if (aKind > 3.5) vFade = 1.15;',
+        '  vFade = 0.72 + 0.18 * sin(uTime * 2.2 + aPhase * 19.0);',
+        '  if (aKind > 0.5 && aKind < 1.5) vFade = min(1.05, vFade * 1.12);',
+        '  if (aKind > 3.5) vFade = 1.05;',
         '  if (uReflect > 0.5) {',
         '    float dep = clamp(pos.y / 62.0, 0.0, 1.0);',
         '    pos.y = -pos.y * 0.72;',
@@ -937,8 +937,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         towerGeo.setAttribute('aT', new THREE.BufferAttribute(aT, 1));
         towerGeo.setAttribute('aKind', new THREE.BufferAttribute(aKind, 1));
         towerGeo.setAttribute('aPhase', new THREE.BufferAttribute(aPhase, 1));
-        var m1 = makeTowerMaterial(0.95, false);
-        var m2 = makeTowerMaterial(0.42, true); // 江面镜像：着色器内翻转 + 波纹扰动，亮度随塔身走
+        var m1 = makeTowerMaterial(0.88, false);
+        var m2 = makeTowerMaterial(0.38, true); // 江面镜像：着色器内翻转 + 波纹扰动，亮度随塔身走
         towerMats.push(m1, m2);
         towerPts = new THREE.Points(towerGeo, m1);
         towerPts.frustumCulled = false;
@@ -1032,7 +1032,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         cityGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posArr), 3));
         cityGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colArr), 3));
         var mat = new THREE.PointsMaterial({
-          size: 1.4, map: glowTex, vertexColors: true, transparent: true, opacity: 0.85,
+          size: 1.25, map: glowTex, vertexColors: true, transparent: true, opacity: 0.8,
           blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
         });
         cityPts = new THREE.Points(cityGeo, mat);
@@ -1178,7 +1178,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           for (pj2 = 0; pj2 < steps; pj2++) {
             var fSeg = pj2 / steps;
             var ox = pa[0] + (pb[0] - pa[0]) * fSeg, oy = pa[1] + (pb[1] - pa[1]) * fSeg;
-            bp(ox, oy, rand(-0.1, 0.1), Math.random() < 0.6 ? cBody : cBodyDim, rand(0.95, 1.6));
+            bp(ox, oy, rand(-0.1, 0.1), Math.random() < 0.6 ? cBody : cBodyDim, rand(0.85, 1.35));
             if (Math.random() < 0.5) bp(ox, oy, rand(-0.34, 0.34), cBodyDim, rand(0.55, 1.0));
           }
         }
@@ -1251,7 +1251,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }));
         tailPts.frustumCulled = false;
         var carGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: glowTex, color: 0xffe9bb, transparent: true, opacity: 0.62,
+          map: glowTex, color: 0xffe9bb, transparent: true, opacity: 0.45,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
         carGlow.scale.set(8.5, 4.6, 1);
