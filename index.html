@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="data:," />
     <title>珠江烟花夜 · 大屏氛围场景</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -71,7 +71,7 @@
       body.idle .fest { opacity: .35; }
       .fest .fname {
         font-family: "Ma Shan Zheng", "Noto Serif SC", "Songti SC", serif;
-        font-size: clamp(24px, 3vw, 40px);
+        font-size: clamp(34px, 4.2vw, 58px);
         letter-spacing: .22em;
         text-indent: .22em;
         color: #ffe9bd;
@@ -80,7 +80,7 @@
       }
       .fest .fcount {
         margin-top: 3px;
-        font-size: clamp(12px, 1.3vw, 16px);
+        font-size: clamp(20px, 2.1vw, 28px);
         letter-spacing: .3em;
         text-indent: .3em;
         color: rgba(255, 233, 189, .88);
@@ -274,7 +274,9 @@
       .settings-card {
         width: min(540px, 94vw);
         max-height: calc(100vh - 40px);
+        max-height: calc(100dvh - 40px);
         overflow-y: auto;
+        overscroll-behavior: contain;
         border-radius: 22px;
         background: rgba(9, 13, 28, .92);
         border: 1px solid var(--panel-line);
@@ -368,6 +370,69 @@
         .hint { bottom: calc(250px + var(--bottom-pad)); letter-spacing: .16em; white-space: normal; }
         .greeting { top: 10%; }
       }
+
+      /* ---------- 全屏背景铺满（SA-5）：全屏时不露底 ---------- */
+      :fullscreen { background: #03061a; }
+      :fullscreen body { background: #03061a; }
+
+      /* ---------- 横屏提示条（SA-1）：宽≤高时保持横屏版式并提示 ---------- */
+      .rotate-hint {
+        position: fixed;
+        left: 50%;
+        bottom: calc(96px + var(--bottom-pad));
+        transform: translateX(-50%);
+        z-index: 7;
+        display: none;
+        padding: 10px 24px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--panel-line);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        font-size: 15px;
+        letter-spacing: .3em;
+        text-indent: .3em;
+        color: #ffe9bd;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      body.portrait-narrow .rotate-hint { display: block; }
+
+      /* ---------- 浅色模式（SY-5）：UI 跟随系统深浅，夜景画布保持深色 ---------- */
+      @media (prefers-color-scheme: light) {
+        :root {
+          --ink: #2c2440;
+          --panel: rgba(255, 250, 238, .8);
+          --panel-line: rgba(146, 96, 20, .38);
+          --gold-dim: rgba(146, 96, 20, .55);
+        }
+        .dock button, .seg button, .card button {
+          background: rgba(44, 36, 64, .06);
+          border-color: rgba(44, 36, 64, .2);
+          color: var(--ink);
+        }
+        .dock button:hover, .seg button:hover, .card button:hover { background: rgba(44, 36, 64, .12); }
+        .dock button[aria-pressed="true"], .seg button[aria-pressed="true"] {
+          background: rgba(245, 200, 107, .35);
+          color: #6d4303;
+        }
+        .dock .sep { background: rgba(44, 36, 64, .18); }
+        .themes .dot { border-color: rgba(44, 36, 64, .3); }
+        .themes .dot[aria-pressed="true"] { border-color: #8a5a12; }
+        .settings-overlay { background: rgba(30, 26, 46, .45); }
+        .settings-card { background: rgba(253, 249, 240, .97); }
+        .settings-card h2 { color: #8a5a12; }
+        .creator { background: rgba(146, 96, 20, .1); border-color: rgba(146, 96, 20, .3); color: #6d4303; }
+        .set-row .label { color: rgba(44, 36, 64, .62); }
+        .howto { color: rgba(44, 36, 64, .82); }
+        .bless-row input { background: rgba(44, 36, 64, .05); border-color: rgba(44, 36, 64, .22); color: var(--ink); }
+        .toast { color: #7c4d0d; }
+        .rotate-hint { color: #7c4d0d; }
+        .fallback { background: #f6f1e6; }
+        .fallback h2 { color: #8a5a12; }
+        .fallback p { color: rgba(44, 36, 64, .78); }
+        .fallback button { color: #7c4d0d; background: rgba(146, 96, 20, .12); }
+      }
       @media (prefers-reduced-motion: reduce) {
         .greeting, .hint, .dock, .brand, .toast { transition: none; }
       }
@@ -393,6 +458,7 @@
 
     <div class="hint show" id="hint">拖动旋转视角 · 点按夜空燃放烟花</div>
     <div class="toast" id="toast" role="status"></div>
+    <div class="rotate-hint" id="rotateHint" role="status">请横屏使用 · 夜景更完整</div>
 
     <nav class="dock" aria-label="烟花控制">
       <button type="button" class="primary" id="btnFinale">齐放</button>
@@ -457,7 +523,8 @@
             <li>拖动画面：旋转视角；滚轮或双指：拉近拉远</li>
             <li>点按夜空：烟花在指尖处绽放</li>
             <li>双击画面或点「齐放」：进入烟花齐放，最后拼出福字</li>
-            <li>点「烟花盛典」：自动编排烟花秀，穿插「福」「2027」「广州」拼字烟花</li>
+            <li>点「烟花盛典」：自动编排烟花秀，穿插「福」「2027」「广州」「理想」拼字烟花</li>
+            <li>江边驶过的粒子侧影车是理想 i9，车头星环灯带会在江面拖出光影</li>
             <li>在上方「写祝福」里输入文字，点播放祝福即可升空拼字</li>
             <li>停下操作几秒后，镜头会缓慢自动旋转</li>
           </ul>
@@ -539,6 +606,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       var qualityName = detectQuality();
       var Q = QUALITY[qualityName];
+
+      /* ---------------- 设置持久化（SY-4）：画质 / 主题 / 祝福语存 localStorage ---------------- */
+      var SETTINGS_KEY = 'zhujiang-fireworks-settings-v1';
+      var savedSettings = null;
+      try {
+        var rawSaved = window.localStorage.getItem(SETTINGS_KEY);
+        if (rawSaved) savedSettings = JSON.parse(rawSaved);
+      } catch (eSave) { savedSettings = null; }
+      if (savedSettings && QUALITY[savedSettings.quality]) {
+        qualityName = savedSettings.quality;
+        Q = QUALITY[qualityName];
+      }
+      function persistSettings() {
+        try {
+          var bi = document.getElementById('blessInput');
+          window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+            quality: qualityName,
+            theme: themeName,
+            bless: bi ? (bi.value || '') : ''
+          }));
+        } catch (ePersist) { /* 存储不可用时静默跳过，不影响游玩 */ }
+      }
 
       /* ---------------- 渲染器 / 场景 / 相机 ---------------- */
       var renderer;
@@ -1034,6 +1123,174 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       buildBoat();
 
+      /* ---------------- 理想 i9 粒子侧影车（江边道路往返 · 星环灯带） ---------------- */
+      var carGrp = null, carRefl = null;
+      var carT = 0.4, carDir = 1;
+      var CAR_Z = 11, CAR_Y = 1.05;
+      // 江边道路：一条暗色路面沿江展开，车在其上往返
+      var roadMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(250, 7.5),
+        new THREE.MeshBasicMaterial({ color: 0x0a1526 })
+      );
+      roadMesh.rotation.x = -Math.PI / 2;
+      roadMesh.position.set(0, 0.06, CAR_Z);
+      scene.add(roadMesh);
+      function carRoofY(x) {
+        if (x > 7.45 || x < -7.5) return 0;
+        if (x >= 5.5) return 2.42 - (x - 5.5) * 0.16;
+        if (x >= 3.45) return 2.42 + (5.5 - x) * 0.829;
+        if (x >= -4.35) return 4.22;
+        if (x >= -6.55) return 4.32 - (-4.35 - x) * 0.136;
+        return 4.02 - (-6.55 - x) * 0.81;
+      }
+      function buildCar() {
+        if (carGrp) {
+          scene.remove(carGrp);
+          carGrp.traverse(function (o) {
+            if (o.geometry) o.geometry.dispose();
+            if (o.material) o.material.dispose();
+          });
+          carGrp = null;
+        }
+        if (carRefl) { scene.remove(carRefl); carRefl.material.dispose(); carRefl = null; }
+        var scaleN = qualityName === 'high' ? 1 : (qualityName === 'mid' ? 0.7 : 0.5);
+        var posB = [], colB = [];
+        var cBody = new THREE.Color('#5a7396'), cBodyDim = new THREE.Color('#2e405c'),
+            cGlass = new THREE.Color('#8fb6d9'), cWheel = new THREE.Color('#7d97b5'), tcC = new THREE.Color();
+        function bp(x, y, z, c, s2) {
+          posB.push(x, y, z);
+          tcC.copy(c).multiplyScalar(s2 || 1);
+          colB.push(tcC.r, tcC.g, tcC.b);
+        }
+        // i9 侧面轮廓（车头朝 +x）：短车头、平直车顶、长车身、大 MPV 比例
+        var prof = [
+          [7.55, 0.75], [7.75, 1.55], [7.45, 2.1], [5.5, 2.42], [3.45, 4.12],
+          [-4.35, 4.32], [-6.55, 4.02], [-7.5, 3.25], [-7.6, 1.15], [-7.35, 0.62],
+          [-5.5, 0.5], [-3.2, 0.5], [-0.6, 0.48], [2.2, 0.5], [4.9, 0.52], [6.9, 0.6]
+        ];
+        var pi2, pj2;
+        for (pi2 = 0; pi2 < prof.length; pi2++) {
+          var pa = prof[pi2], pb = prof[(pi2 + 1) % prof.length];
+          var segLen = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+          var steps = Math.max(2, Math.round(segLen / 0.14 * scaleN));
+          for (pj2 = 0; pj2 < steps; pj2++) {
+            var fSeg = pj2 / steps;
+            var ox = pa[0] + (pb[0] - pa[0]) * fSeg, oy = pa[1] + (pb[1] - pa[1]) * fSeg;
+            bp(ox, oy, rand(-0.1, 0.1), Math.random() < 0.6 ? cBody : cBodyDim, rand(0.75, 1.3));
+            if (Math.random() < 0.5) bp(ox, oy, rand(-0.34, 0.34), cBodyDim, rand(0.4, 0.8));
+          }
+        }
+        // 车窗带：平直车顶下的一条玻璃带
+        var wi2;
+        for (wi2 = 0; wi2 < Math.round(120 * scaleN); wi2++) {
+          var wx = rand(-6.3, 3.1);
+          var wy = (wx > 2 ? 3.42 + (3.1 - wx) * 0.28 : 3.5) + rand(-0.09, 0.09);
+          bp(wx, wy, rand(-0.12, 0.12), cGlass, rand(0.55, 1.05));
+        }
+        // 车身稀疏填充，勾出体量
+        var fi2;
+        for (fi2 = 0; fi2 < Math.round(520 * scaleN); fi2++) {
+          var fx = rand(-7.3, 7.35);
+          var ry = carRoofY(fx);
+          if (ry <= 0.9) continue;
+          bp(fx, rand(0.72, ry - 0.18), rand(-0.3, 0.3), cBodyDim, rand(0.3, 0.65));
+        }
+        // 双轮：轮圈环 + 轮毂
+        var wheelX = [4.55, -4.55], ki2, kj2;
+        for (ki2 = 0; ki2 < 2; ki2++) {
+          var wcx = wheelX[ki2];
+          for (kj2 = 0; kj2 < Math.round(46 * scaleN); kj2++) {
+            var wa = (kj2 / 46) * Math.PI * 2;
+            bp(wcx + Math.cos(wa) * 0.8, 0.82 + Math.sin(wa) * 0.8, rand(-0.08, 0.08), cWheel, rand(0.7, 1.15));
+          }
+          for (kj2 = 0; kj2 < 8; kj2++) bp(wcx + rand(-0.2, 0.2), 0.82 + rand(-0.2, 0.2), 0, cWheel, rand(0.8, 1.2));
+        }
+        var gCar = new THREE.BufferGeometry();
+        gCar.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posB), 3));
+        gCar.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colB), 3));
+        var bodyPts = new THREE.Points(gCar, new THREE.PointsMaterial({
+          size: 1.45, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        bodyPts.frustumCulled = false;
+        // 星环灯带：一条连续高亮粒子带——沿腰线横贯车身 + 车头竖向转折，暖白高亮
+        var posR = [], ri2;
+        var ringSteps = Math.round(150 * scaleN);
+        for (ri2 = 0; ri2 <= ringSteps; ri2++) {
+          var ru = ri2 / ringSteps;
+          var rx = -7.55 + ru * 15.25;
+          var ry2 = 2.52 + Math.sin(ru * Math.PI) * 0.16;
+          posR.push(rx, ry2, 0.2); posR.push(rx, ry2, -0.2);
+        }
+        var faceSteps = Math.round(16 * scaleN);
+        for (ri2 = 0; ri2 <= faceSteps; ri2++) {
+          var fy = 1.55 + (ri2 / faceSteps) * 0.98;
+          posR.push(7.72, fy, 0.14); posR.push(7.72, fy, -0.14);
+        }
+        var gRing = new THREE.BufferGeometry();
+        gRing.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posR), 3));
+        var ringPts = new THREE.Points(gRing, new THREE.PointsMaterial({
+          size: 2.3, map: glowTex, color: 0xffedbe, transparent: true, opacity: 0.98,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        ringPts.frustumCulled = false;
+        var carGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xffe9bb, transparent: true, opacity: 0.5,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        carGlow.scale.set(6.5, 3.6, 1);
+        carGlow.position.set(7.5, 2.0, 0);
+        carGrp = new THREE.Group();
+        carGrp.add(bodyPts); carGrp.add(ringPts); carGrp.add(carGlow);
+        carGrp.position.set(Math.sin(carT) * 86, CAR_Y, CAR_Z);
+        carGrp.scale.x = carDir;
+        scene.add(carGrp);
+        // 星环灯带在江面的光倒影：一条贴水面的发光长带，随车移动
+        carRefl = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex, color: 0xffdf9e, transparent: true, opacity: 0.15,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        carRefl.scale.set(24, 2.8, 1);
+        carRefl.position.set(carGrp.position.x, 0.5, CAR_Z + 5.5);
+        scene.add(carRefl);
+      }
+
+      /* ---------------- 星环光弧转场（开场结束 / 盛典开启时横扫） ---------------- */
+      var arcGrp = null, arcMats = [], arcBaseOp = [0.95, 0.4, 0.18], arcT = 9;
+      var ARC_DUR = 1.2;
+      function buildArc() {
+        var posA2 = [], ai3;
+        for (ai3 = 0; ai3 <= 160; ai3++) {
+          var au = ai3 / 160;
+          var ax = (au - 0.5) * 76;
+          var ay = 8.5 * (1 - Math.pow(2 * au - 1, 2));
+          posA2.push(ax, ay, 0); posA2.push(ax, ay + 0.45, 0); posA2.push(ax, ay - 0.45, 0);
+        }
+        var gArc = new THREE.BufferGeometry();
+        gArc.setAttribute('position', new THREE.BufferAttribute(new Float32Array(posA2), 3));
+        arcGrp = new THREE.Group();
+        arcMats = [];
+        for (ai3 = 0; ai3 < 3; ai3++) {
+          var mArc = new THREE.PointsMaterial({
+            size: 2.4, map: glowTex, color: 0xffeecf, transparent: true, opacity: 0,
+            blending: THREE.AdditiveBlending, depthWrite: false
+          });
+          var pArc = new THREE.Points(gArc, mArc);
+          pArc.frustumCulled = false;
+          pArc.position.x = -8 * ai3; // 拖尾：两道残影跟在主带之后
+          arcGrp.add(pArc);
+          arcMats.push(mArc);
+        }
+        arcGrp.position.set(-165, 24, 2);
+        arcGrp.visible = false;
+        scene.add(arcGrp);
+      }
+      function startArcSweep() {
+        if (!arcGrp) return;
+        arcT = 0;
+        arcGrp.visible = true;
+      }
+
       /* ---------------- 聚散中心阵列：福字悬停（独立粒子池，不动塔身） ---------------- */
       var arrayPts = null, arrayGeo = null, arrayVel = null, arrayTgt = null;
       var arrayState = 'idle', arrayTimer = 0;
@@ -1461,7 +1718,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           radiusT = intro.fromR + (intro.toR - intro.fromR) * eIn;
           phiT = intro.fromPhi + (1.22 - intro.fromPhi) * eIn;
           thetaT = intro.fromTheta + (0.55 - intro.fromTheta) * eIn;
-          if (fIn >= 1) { intro.active = false; poke(); }
+          if (fIn >= 1) { intro.active = false; poke(); startArcSweep(); }
         } else if (performance.now() - lastInteract > 3500 && !reducedMotion) thetaT += dt * 0.045;
         var k = 1 - Math.exp(-7 * dt);
         theta += (thetaT - theta) * k;
@@ -1617,6 +1874,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         tgtA.set(THEMES[name].a); tgtB.set(THEMES[name].b); tgtC.set(THEMES[name].c);
         towerGlow.material.color.set(THEMES[name].b);
         refreshThemeUI();
+        persistSettings();
         if (!silent) toast('配色 · ' + THEMES[name].name);
       }
       var themeBtns = document.querySelectorAll('[data-theme]');
@@ -1640,8 +1898,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         buildTower();
         buildCity();
         buildSnow();
+        buildCar();
         buildArray();
         refreshQualityUI();
+        persistSettings();
         if (!silent) toast('画质 · ' + Q.label);
       }
       var qOrder = ['high', 'mid', 'low'];
@@ -1689,18 +1949,19 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
       /* 烟花盛典：自动编排秀（约 1.2 秒一发，穿插拼字轮播） */
       var showMode = false, showNext = 0, showCount = 0, showTextIdx = 0;
-      var SHOW_WORDS = ['福', '2027', '广州'];
+      var SHOW_WORDS = ['福', '2027', '广州', '理想'];
       var btnShow = document.getElementById('btnShow');
       btnShow.addEventListener('click', function () {
         ensureAudio(); poke(); hideHintSoon();
         showMode = !showMode;
         btnShow.setAttribute('aria-pressed', showMode ? 'true' : 'false');
-        if (showMode) showNext = 0;
+        if (showMode) { showNext = 0; startArcSweep(); }
         toast(showMode ? '烟花盛典开始' : '烟花盛典已停止');
       });
 
       /* 写祝福：设置面板输入 -> 粒子拼字烟花 */
       var blessInput = document.getElementById('blessInput');
+      blessInput.addEventListener('input', persistSettings);
       document.getElementById('btnBless').addEventListener('click', function () {
         var s = Array.from((blessInput.value || '').replace(/\s+/g, '')).slice(0, 6).join('');
         if (!s) { toast('先写一句祝福吧'); return; }
@@ -1709,11 +1970,28 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         spawnTextFirework(s, skyPoint(0, 46, -8));
         toast('祝福升空 · ' + s);
       });
-      document.getElementById('btnFull').addEventListener('click', function () {
+      var btnFull = document.getElementById('btnFull');
+      function syncFullBtn() {
+        var fs = !!document.fullscreenElement;
+        btnFull.textContent = fs ? '退出全屏' : '全屏';
+        btnFull.setAttribute('aria-pressed', fs ? 'true' : 'false');
+      }
+      btnFull.addEventListener('click', function () {
         poke();
-        if (document.fullscreenElement) document.exitFullscreen();
-        else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+          return;
+        }
+        var reqFn = document.documentElement.requestFullscreen;
+        if (!reqFn) { toast('当前浏览器不支持全屏，已在窗口内继续'); return; }
+        var reqP = null;
+        try { reqP = reqFn.call(document.documentElement); } catch (eFs) { reqP = null; }
+        if (reqP && reqP.catch) {
+          reqP.catch(function () { toast('全屏未开启，已在当前区域继续'); });
+        }
       });
+      document.addEventListener('fullscreenchange', syncFullBtn);
+      syncFullBtn();
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') overlay.classList.remove('open');
         if (e.target && e.target.tagName === 'INPUT') return;
@@ -1757,13 +2035,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       updateFestival();
-      setInterval(updateFestival, 1000);
+      var festInterval = setInterval(updateFestival, 1000);
 
       /* ---------------- 主循环 ---------------- */
       var clock = new THREE.Clock();
       var lastAuto = 0;
       function animate() {
         requestAnimationFrame(animate);
+        if (pagePaused) return; // 页面隐藏时整帧跳过（SY-3，与浏览器自动暂停 rAF 双保险）
         var dt = Math.min(0.05, clock.getDelta());
         var t = clock.elapsedTime;
         var now = performance.now();
@@ -1805,6 +2084,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           emitTrail(boat.position.x - 9, 0.35, boat.position.z, 0.5, 0.66, 1.0, 1.8);
           emitTrail(boat.position.x - 6, 0.35, boat.position.z + 1.8, 0.45, 0.6, 0.95, 1.3);
           emitTrail(boat.position.x, 0.35, boat.position.z + 2.4, 1.0, 0.78, 0.45, 0.8);
+        }
+
+        // 理想 i9 侧影车：沿江边道路缓慢往返，两端自然减速掉头，星环倒影随行
+        if (carGrp) {
+          carT += dt * 0.105;
+          var carX = Math.sin(carT) * 86;
+          var nd = Math.cos(carT) >= 0 ? 1 : -1;
+          if (nd !== carDir) { carDir = nd; carGrp.scale.x = nd; }
+          carGrp.position.x = carX;
+          carGrp.position.y = CAR_Y + Math.sin(t * 2.1) * 0.035;
+          if (carRefl) {
+            carRefl.position.x = carX;
+            carRefl.material.opacity = 0.13 + 0.05 * Math.sin(t * 2.3 + 1.0);
+          }
+        }
+
+        // 星环光弧转场：1.2 秒自左向右横扫，拖尾渐隐，不挡交互
+        if (arcGrp && arcT <= 1) {
+          arcT += dt / ARC_DUR;
+          var ap = Math.min(1, arcT);
+          arcGrp.position.x = -165 + 330 * ap;
+          var aEnv = Math.sin(Math.PI * ap);
+          for (var aci = 0; aci < arcMats.length; aci++) arcMats[aci].opacity = arcBaseOp[aci] * aEnv;
+          if (arcT > 1) arcGrp.visible = false;
         }
 
         // 飘雪
@@ -2014,6 +2317,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       /* ---------------- 尺寸与启动 ---------------- */
+      /* 布局适配（SA-1）：内容区宽≤高时保持横屏版式（不黑屏不退出），显示横屏提示条 */
+      function checkOrientationHint() {
+        document.body.classList.toggle('portrait-narrow', window.innerWidth <= window.innerHeight);
+      }
       function resize() {
         var w = window.innerWidth, h = window.innerHeight;
         renderer.setSize(w, h);
@@ -2021,6 +2328,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         camera.updateProjectionMatrix();
         if (!userZoomed && !intro.active) { radiusT = fitRadius(); radius = radiusT; }
         clampCam();
+        checkOrientationHint();
       }
       window.addEventListener('resize', resize);
 
@@ -2028,10 +2336,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       buildTower();
       buildCity();
       buildSnow();
+      buildCar();
+      buildArc();
       buildArray();
       refreshThemeUI();
       refreshQualityUI();
       refreshToggles();
+      if (savedSettings && typeof savedSettings.bless === 'string') blessInput.value = savedSettings.bless;
+      if (savedSettings && THEMES[savedSettings.theme]) setTheme(savedSettings.theme, true);
       resize();
       if (intro.active) {
         intro.toR = fitRadius();
@@ -2050,6 +2362,32 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       setTimeout(function () { launchRocket(skyPoint(24, 54, -16), 'willow'); }, reducedMotion ? 700 : 3300);
       setTimeout(function () { launchRocket(skyPoint(2, 40, -6), 'heart'); }, reducedMotion ? 1100 : 4100);
       setTimeout(function () { showGreeting(3400); }, reducedMotion ? 500 : 1500);
+
+      /* ---------------- 暂停与恢复同步（SY-3） ----------------
+         页面隐藏：停渲染循环（animate 首行守卫）、停倒计时、挂起声音、冻结演出计时；
+         页面恢复：丢弃隐藏时段的时间差，演出计时整体顺延，状态不丢、从暂停处继续。 */
+      var pagePaused = false, hiddenAt = 0;
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+          pagePaused = true;
+          hiddenAt = performance.now();
+          if (festInterval) { clearInterval(festInterval); festInterval = 0; }
+          if (AC && AC.state === 'running') AC.suspend();
+        } else if (pagePaused) {
+          pagePaused = false;
+          var shift = performance.now() - hiddenAt;
+          clock.getDelta(); // 丢弃隐藏期间的时间差
+          if (finaleUntil > 0) finaleUntil += shift;
+          if (finaleTextAt) finaleTextAt += shift;
+          if (showNext) showNext += shift;
+          lastInteract = performance.now();
+          lastAuto = performance.now();
+          if (!festInterval) festInterval = setInterval(updateFestival, 1000);
+          updateFestival();
+          if (AC && soundOn && AC.state === 'suspended') AC.resume();
+        }
+      });
+
       animate();
     </script>
   </body>
