@@ -496,10 +496,12 @@
         <div class="set-row">
           <div class="label">画质</div>
           <div class="seg" role="group" aria-label="画质">
+            <button type="button" data-quality="ultra" aria-pressed="false">极清</button>
             <button type="button" data-quality="high" aria-pressed="false">高</button>
             <button type="button" data-quality="mid" aria-pressed="false">中</button>
             <button type="button" data-quality="low" aria-pressed="false">低</button>
           </div>
+          <div id="resInfo" style="margin-top:6px;font-size:12px;opacity:.75"></div>
         </div>
 
         <div class="set-row">
@@ -593,6 +595,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       var QUALITY = {
+        ultra: { label: '极清', tower: 92000, city: 26000, snow: 2000, burst: 700, dpr: 4 },
         high: { label: '高', tower: 78000, city: 24000, snow: 1700, burst: 620, dpr: 2.5 },
         mid:  { label: '中', tower: 38000, city: 13500, snow: 900, burst: 390, dpr: 2 },
         low:  { label: '低', tower: 16000, city: 6000, snow: 450, burst: 200, dpr: 1 }
@@ -603,6 +606,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         var small = Math.min(window.screen.width || 9999, window.screen.height || 9999) < 520;
         if (hc <= 4 || dm <= 2) return 'low';
         if (hc <= 6 || dm <= 4 || small) return 'mid';
+        var dpr0 = window.devicePixelRatio || 1;
+        var longEdge0 = Math.max(window.screen.width || 0, window.screen.height || 0) * dpr0;
+        if (hc >= 8 && dm >= 6 && dpr0 >= 2 && longEdge0 >= 2200) return 'ultra';
         return 'high';
       }
       var qualityName = detectQuality();
@@ -1902,18 +1908,38 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
 
       var btnQuality = document.getElementById('btnQuality');
+      var resInfoEl = document.getElementById('resInfo');
+      function cappedPixelRatio(dprCap) {
+        var pr = Math.min(window.devicePixelRatio || 1, dprCap);
+        var w = window.innerWidth || 1, h = window.innerHeight || 1;
+        var le = Math.max(w, h) * pr;
+        if (le > 8192) pr *= 8192 / le;
+        var tot = w * h * pr * pr;
+        if (tot > 24000000) pr *= Math.sqrt(24000000 / tot);
+        return pr;
+      }
+      function effectivePixelRatio() { return cappedPixelRatio(Q.dpr); }
+      function refreshResInfo() {
+        if (!resInfoEl || typeof renderer === 'undefined' || !renderer) return;
+        var pr = renderer.getPixelRatio();
+        var sz = renderer.getSize(new THREE.Vector2());
+        var prMax = cappedPixelRatio(4);
+        var w = window.innerWidth || 1, h = window.innerHeight || 1;
+        resInfoEl.textContent = '当前渲染 ' + Math.round(sz.x * pr) + ' × ' + Math.round(sz.y * pr) + ' 像素 · 像素比 ' + pr.toFixed(2) + '×；本机最高可达 ' + Math.round(w * prMax) + ' × ' + Math.round(h * prMax) + '（上限 长边 8192 / 总像素 2400 万）';
+      }
       function refreshQualityUI() {
         btnQuality.textContent = '画质 · ' + Q.label;
         var all = document.querySelectorAll('[data-quality]');
         for (var i = 0; i < all.length; i++) {
           all[i].setAttribute('aria-pressed', all[i].getAttribute('data-quality') === qualityName ? 'true' : 'false');
         }
+        refreshResInfo();
       }
       function applyQuality(name, silent) {
         qualityName = name;
         Q = QUALITY[name];
         textCache = {};
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.dpr));
+        renderer.setPixelRatio(effectivePixelRatio());
         buildTower();
         buildCity();
         buildSnow();
@@ -1923,7 +1949,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         persistSettings();
         if (!silent) toast('画质 · ' + Q.label);
       }
-      var qOrder = ['high', 'mid', 'low'];
+      var qOrder = ['ultra', 'high', 'mid', 'low'];
       btnQuality.addEventListener('click', function () {
         poke();
         var idx = qOrder.indexOf(qualityName);
@@ -1938,6 +1964,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       var overlay = document.getElementById('settingsOverlay');
       document.getElementById('btnSettings').addEventListener('click', function () {
         poke();
+        refreshResInfo();
         overlay.classList.add('open');
       });
       document.getElementById('btnCloseSettings').addEventListener('click', function () {
@@ -2352,10 +2379,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         if (!userZoomed && !intro.active) { radiusT = fitRadius(); radius = radiusT; }
         clampCam();
         checkOrientationHint();
+        refreshResInfo();
       }
       window.addEventListener('resize', resize);
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.dpr));
+      renderer.setPixelRatio(effectivePixelRatio());
       buildTower();
       buildCity();
       buildSnow();
